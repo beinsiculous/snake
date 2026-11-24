@@ -1,0 +1,28 @@
+{
+  "name": "spring_chip",
+  "sample_rate": 32000,
+  "seed": 9301,
+  "gain": 0.24,
+  "duration_seconds": 1.0,
+  "pitch_tracking": true,
+  "oscillators": [
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 1.0
+    },
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 880.0,
+      "end_frequency_hz": 880.0,
+      "amplitude": 0.2
+    }
+  ],
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.15,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  }
+}

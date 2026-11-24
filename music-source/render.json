@@ -1,0 +1,224 @@
+{
+  "seed": 9300,
+  "sample_rate": 32000,
+  "velocity": 127,
+  "gain": 0.8,
+  "backing_pitch_classes": [
+    0,
+    4,
+    7,
+    9
+  ],
+  "cue_pitch_classes": [
+    0,
+    4,
+    7,
+    9
+  ],
+  "renders": [
+    {
+      "instrument": 0,
+      "key": 45,
+      "ticks": 720,
+      "wav": "rendered/skip_bass_45.wav"
+    },
+    {
+      "instrument": 0,
+      "key": 52,
+      "ticks": 720,
+      "wav": "rendered/skip_bass_52.wav"
+    },
+    {
+      "instrument": 0,
+      "key": 55,
+      "ticks": 720,
+      "wav": "rendered/skip_bass_55.wav"
+    },
+    {
+      "instrument": 0,
+      "key": 57,
+      "ticks": 720,
+      "wav": "rendered/skip_bass_57.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 72,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_72.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 76,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_76.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 79,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_79.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 81,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_81.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 84,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_84.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 88,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_88.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 91,
+      "ticks": 720,
+      "wav": "rendered/spring_chip_91.wav"
+    },
+    {
+      "instrument": 2,
+      "key": 55,
+      "ticks": 720,
+      "wav": "rendered/crumb_chord_55.wav"
+    },
+    {
+      "instrument": 2,
+      "key": 60,
+      "ticks": 720,
+      "wav": "rendered/crumb_chord_60.wav"
+    },
+    {
+      "instrument": 2,
+      "key": 64,
+      "ticks": 720,
+      "wav": "rendered/crumb_chord_64.wav"
+    },
+    {
+      "instrument": 2,
+      "key": 69,
+      "ticks": 720,
+      "wav": "rendered/crumb_chord_69.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 36,
+      "ticks": 720,
+      "wav": "rendered/snack_kick_36.wav"
+    },
+    {
+      "instrument": 4,
+      "key": 38,
+      "ticks": 720,
+      "wav": "rendered/snack_snare_38.wav"
+    },
+    {
+      "instrument": 5,
+      "key": 42,
+      "ticks": 720,
+      "wav": "rendered/crisp_hat_42.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 72,
+      "ticks": 720,
+      "wav": "rendered/golden_bite_72.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 76,
+      "ticks": 720,
+      "wav": "rendered/golden_bite_76.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 79,
+      "ticks": 720,
+      "wav": "rendered/golden_bite_79.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 81,
+      "ticks": 720,
+      "wav": "rendered/golden_bite_81.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 84,
+      "ticks": 720,
+      "wav": "rendered/golden_bite_84.wav"
+    },
+    {
+      "instrument": 7,
+      "key": 72,
+      "ticks": 720,
+      "wav": "rendered/silver_bite_72.wav"
+    },
+    {
+      "instrument": 7,
+      "key": 76,
+      "ticks": 720,
+      "wav": "rendered/silver_bite_76.wav"
+    },
+    {
+      "instrument": 7,
+      "key": 79,
+      "ticks": 720,
+      "wav": "rendered/silver_bite_79.wav"
+    },
+    {
+      "instrument": 7,
+      "key": 81,
+      "ticks": 720,
+      "wav": "rendered/silver_bite_81.wav"
+    },
+    {
+      "instrument": 7,
+      "key": 84,
+      "ticks": 720,
+      "wav": "rendered/silver_bite_84.wav"
+    },
+    {
+      "instrument": 8,
+      "key": 69,
+      "ticks": 720,
+      "wav": "rendered/paw_click_69.wav"
+    },
+    {
+      "instrument": 8,
+      "key": 72,
+      "ticks": 720,
+      "wav": "rendered/paw_click_72.wav"
+    },
+    {
+      "instrument": 8,
+      "key": 76,
+      "ticks": 720,
+      "wav": "rendered/paw_click_76.wav"
+    },
+    {
+      "instrument": 8,
+      "key": 79,
+      "ticks": 720,
+      "wav": "rendered/paw_click_79.wav"
+    },
+    {
+      "instrument": 9,
+      "key": 45,
+      "ticks": 720,
+      "wav": "rendered/dog_down_45.wav"
+    },
+    {
+      "instrument": 9,
+      "key": 52,
+      "ticks": 720,
+      "wav": "rendered/dog_down_52.wav"
+    }
+  ]
+}

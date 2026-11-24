@@ -1,0 +1,22 @@
+{
+  "name": "paw_click",
+  "sample_rate": 32000,
+  "seed": 9308,
+  "gain": 0.22,
+  "duration_seconds": 1.0,
+  "pitch_tracking": true,
+  "oscillators": [
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 1.0
+    }
+  ],
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.028,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  }
+}

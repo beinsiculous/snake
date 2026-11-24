@@ -1,6 +1,6 @@
 (
     version: 1,
-    soundfont: "soundfonts/bratdog.sf2",
+    soundfont: "soundfonts/ai_bratdog.sf2",
     looping: true,
     parts: [
         (
@@ -32,7 +32,7 @@
         (
             name: "accordion",
             source: SoundFont(
-                path: "soundfonts/bratdog.sf2",
+                path: "soundfonts/ai_bratdog.sf2",
                 bank: 0,
                 preset: 21,
             ),
@@ -40,7 +40,7 @@
         (
             name: "clarinet",
             source: SoundFont(
-                path: "soundfonts/bratdog.sf2",
+                path: "soundfonts/ai_bratdog.sf2",
                 bank: 0,
                 preset: 71,
             ),
@@ -48,7 +48,7 @@
         (
             name: "tuba",
             source: SoundFont(
-                path: "soundfonts/bratdog.sf2",
+                path: "soundfonts/ai_bratdog.sf2",
                 bank: 0,
                 preset: 58,
             ),
@@ -56,7 +56,7 @@
         (
             name: "trombone",
             source: SoundFont(
-                path: "soundfonts/bratdog.sf2",
+                path: "soundfonts/ai_bratdog.sf2",
                 bank: 0,
                 preset: 57,
             ),
@@ -64,7 +64,7 @@
         (
             name: "woodblock",
             source: SoundFont(
-                path: "soundfonts/bratdog.sf2",
+                path: "soundfonts/ai_bratdog.sf2",
                 bank: 0,
                 preset: 115,
             ),
@@ -98,8 +98,8 @@
         ),
     ],
     provenance: Some((
-        author: "Johann Strauss II, 1858; sequenced by the Opus executor for Be Insiculous, 2026",
+        author: "Original AI composition and MIDI Evil synthesis for Be Insiculous, 2026",
         license: "CC0-1.0",
     )),
-    midi_fingerprint: Some(1420320369842920485),
+    midi_fingerprint: Some(5002473198834997412),
 )

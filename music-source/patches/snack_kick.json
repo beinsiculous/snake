@@ -1,0 +1,22 @@
+{
+  "name": "snack_kick",
+  "sample_rate": 32000,
+  "seed": 9303,
+  "gain": 0.82,
+  "duration_seconds": 1.0,
+  "pitch_tracking": false,
+  "oscillators": [
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 160.0,
+      "end_frequency_hz": 42.0,
+      "amplitude": 1.0
+    }
+  ],
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.14,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  }
+}

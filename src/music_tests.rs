@@ -90,15 +90,15 @@ fn the_committed_sidecar_binds_five_moments_on_four_unquantized_loop_parts() {
     assert!(file.parts.iter().all(|part| part.mode == PartMode::Loop), "every part walks its units and wraps");
     assert!(file.parts.iter().all(|part| part.quantize == Quantize::Off), "no trigger is parked on the loop seam");
     assert!(file.provenance.is_some());
-    assert_eq!(file.soundfont, "soundfonts/bratdog.sf2");
+    assert_eq!(file.soundfont, "soundfonts/ai_bratdog.sf2");
 }
 
 #[test]
-fn the_committed_song_is_in_two_four_and_loops_after_thirty_two_bars() {
+fn the_committed_song_is_in_four_four_and_loops_after_thirty_two_bars() {
     let song = committed_song();
     let meter = song.time_signatures().first().expect("a meter is written, not the 4/4 default");
-    assert_eq!((meter.tick, meter.numerator, meter.denominator), (0, 2, 4), "else a bar line falls every four quarters");
-    let bar_ticks = u64::from(song.ticks_per_quarter()) * 2;
+    assert_eq!((meter.tick, meter.numerator, meter.denominator), (0, 4, 4), "the authored meter is explicit");
+    let bar_ticks = u64::from(song.ticks_per_quarter()) * 4;
     let loop_end = BackgroundScore::new(&song, &Default::default()).end_tick();
     assert_eq!(loop_end, 32 * bar_ticks, "the loop wraps on a phrase's downbeat");
 }
@@ -259,10 +259,10 @@ fn the_pause_menu_jams_one_unit_a_move_and_nothing_on_open_confirm_the_pointer_o
     assert_eq!(harness.game().music.triggered, Vec::<&str>::new());
 }
 
-/// Beats the song has crossed, counted from its top: two to a bar of 2/4.
+/// Beats the song has crossed, counted from its top: four to a bar of 4/4.
 fn beats_into_the_song(harness: &GameHarness<SnakeGame>) -> u64 {
     let position = harness.audio().song_position().expect("playing");
-    position.bar * 2 + position.beat
+    position.bar * 4 + position.beat
 }
 
 #[test]
@@ -271,7 +271,7 @@ fn a_beat_ripples_under_the_dogs_head_while_the_match_runs_and_never_under_the_p
     hold_the_dogs(&mut harness);
     let pulsed = |harness: &GameHarness<SnakeGame>| harness.game().music.game.pulsed();
     let before = pulsed(&harness);
-    poll(&mut harness, DRAINED, "a pulse while the match runs (a beat every 0.48 s)", |harness| pulsed(harness) > before);
+    poll(&mut harness, DRAINED, "a pulse while the match runs (a beat every 0.455 s)", |harness| pulsed(harness) > before);
 
     key(&mut harness, KeyCode::Escape);
     assert!(harness.game().pause.is_active());
@@ -287,7 +287,7 @@ fn a_beat_on_a_tick_frame_ripples_under_the_head_the_frame_draws() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     let started = Instant::now();
     loop {
-        assert!(started.elapsed() < DRAINED, "a beat within two seconds (one every 0.48 s)");
+        assert!(started.elapsed() < DRAINED, "a beat within two seconds (one every 0.455 s)");
         harness.context(|game, _| game.tick_timer = 0.0);
         let before = head(&harness, 0);
         std::thread::sleep(Duration::from_millis(3));
@@ -315,7 +315,7 @@ fn a_match_start_requests_the_song_into_an_empty_slot_and_takes_its_own_back_to_
     harness.context(|game, ctx| game.start_game(ctx));
     settle(&mut harness);
     let position = harness.audio().song_position().expect("playing");
-    assert_eq!((position.bar, position.beat), (0, 0), "a match begins at the top of the polka");
+    assert_eq!((position.bar, position.beat), (0, 0), "a match begins at the top of the score");
 }
 
 /// An asset folder holding every directory the game reads but `soundfonts/`, each a link to
@@ -364,4 +364,79 @@ fn without_its_bank_the_game_runs_silent_and_counts_every_trigger_it_refuses() {
     assert_eq!(next_trace(&mut harness), ["turn"]);
     assert_eq!(harness.sound_sources().refused_triggers(), refused + 1, "refused, and counted");
     assert_eq!(harness.game().state, GameState::Playing, "and the game runs on");
+}
+
+
+#[test]
+fn snack_attack_has_compatible_harmony_exact_loop_end_and_loadable_declared_slots() {
+    let assets = repository_assets();
+    let file = music_midi::parse_song_file("Snack Attack", &std::fs::read_to_string(assets.join(format!("{SONG_PATH}.ron"))).unwrap()).unwrap();
+    let bank = std::fs::read(assets.join(&file.soundfont)).unwrap();
+    let song = std::sync::Arc::new(music_midi::Song::new(file.clone(), committed_song(), &[(&file.soundfont, &bank)], &[]).unwrap());
+    assert_eq!(song.background().end_tick(), 61440);
+    assert_eq!(song.data().ticks_per_quarter(), 480);
+    assert!(bank.len() <= 4 * 1024 * 1024);
+    assert_eq!(file.instruments.len(), 5);
+    let actions: std::collections::BTreeSet<_> = file.bindings.iter().map(|binding| binding.action.as_str()).collect();
+    assert_eq!(actions, ["snack", "snack_two", "turn", "death", "menu"].into_iter().collect());
+    let programs: std::collections::BTreeSet<_> = file.instruments.iter().map(|instrument| {
+        match instrument.source {
+            music_midi::InstrumentSource::SoundFont { preset, .. } => preset,
+            _ => panic!("original bank only"),
+        }
+    }).collect();
+    assert_eq!(programs, [21, 71, 58, 57, 115].into_iter().collect());
+    let mut backing = std::collections::BTreeSet::new();
+    let mut cues = std::collections::BTreeSet::new();
+    for track in song.data().tracks() {
+        let cue = matches!(track.name(), Some("melody" | "paws" | "dirge" | "jam"));
+        for unit in track.units() {
+            for note in &unit.notes {
+                assert!(unit.tick + note.duration_ticks <= 61440);
+                if track.channel() != Some(9) {
+                    if cue { cues.insert(note.key % 12); } else { backing.insert(note.key % 12); }
+                }
+            }
+        }
+    }
+    assert_eq!(backing, [0, 4, 7, 9].into_iter().collect());
+    assert_eq!(cues, backing);
+    for cue in cues { for background in &backing {
+        assert!(![1, 6, 11].contains(&((cue + 12 - background) % 12)));
+    } }
+    assert!(song.background_peak().voices <= 8);
+    // Conductor load validates even the retained unbound bass slot, not only actions.
+    let (mut conductor, handle) = music_midi::Conductor::new(music_midi::ConductorConfig::new(44100)).unwrap();
+    assert!(conductor.load(song.clone()).unwrap().warnings.is_empty());
+    handle.send(music_midi::ConductorCommand::Play).unwrap();
+    let start = Instant::now();
+    for (index, action) in ["snack", "snack_two", "turn", "death", "menu"].into_iter().enumerate() {
+        let stamp = start + Duration::from_millis(index as u64 * 10);
+        handle.send(music_midi::ConductorCommand::Trigger {
+            binding: song.binding_index(action).unwrap(),
+            source: music_midi::SourceId { id: index as u64, generation: 0, epoch: 1 }, stamp,
+        }).unwrap();
+        conductor.render_at(stamp, &mut [0.0; 64], &mut [0.0; 64], music_midi::BusGains { music: 1.0, sfx: 1.0 });
+    }
+    assert_eq!(handle.position().snapshot().accepted_triggers, 5);
+    assert_eq!(handle.position().snapshot().silent_triggers, 0);
+    // Selectable samples must contain signal, independently of the backing or
+    // another cue's release tail. These fast-attack cues must start within 93 ms;
+    // a fresh conductor isolates each binding.
+    for action in ["snack", "snack_two", "turn", "death", "menu"] {
+        let (mut isolated, commands) = music_midi::Conductor::new(music_midi::ConductorConfig::new(44100)).unwrap();
+        isolated.load(song.clone()).unwrap();
+        commands.send(music_midi::ConductorCommand::Play).unwrap();
+        let stamp = Instant::now();
+        commands.send(music_midi::ConductorCommand::Trigger {
+            binding: song.binding_index(action).unwrap(),
+            source: music_midi::SourceId { id: 1, generation: 0, epoch: 1 }, stamp,
+        }).unwrap();
+        let mut left = [0.0; 4096];
+        let mut right = [0.0; 4096];
+        isolated.render_at(stamp, &mut left, &mut right, music_midi::BusGains { music: 0.0, sfx: 1.0 });
+        assert!(left.iter().chain(&right).all(|sample| sample.is_finite() && sample.abs() < 1.0));
+        let energy: f32 = left.iter().chain(&right).map(|sample| sample * sample).sum();
+        assert!(energy > 0.0001, "{action} has nonzero PCM, not only a selectable zone");
+    }
 }

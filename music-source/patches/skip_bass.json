@@ -1,0 +1,28 @@
+{
+  "name": "skip_bass",
+  "sample_rate": 32000,
+  "seed": 9300,
+  "gain": 0.3,
+  "duration_seconds": 1.0,
+  "pitch_tracking": true,
+  "oscillators": [
+    {
+      "waveform": "square",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 1.0
+    }
+  ],
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.16,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  },
+  "filter": {
+    "cutoff_hz": 650.0,
+    "envelope_amount": 1.8,
+    "resonance": 0.16,
+    "stages": 2
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "silver_bite",
+  "sample_rate": 32000,
+  "seed": 9307,
+  "gain": 0.95,
+  "duration_seconds": 1.0,
+  "pitch_tracking": true,
+  "oscillators": [
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 1.0
+    },
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 2200.0,
+      "end_frequency_hz": 2200.0,
+      "amplitude": 0.28
+    }
+  ],
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.17,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  }
+}

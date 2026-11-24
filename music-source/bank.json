@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "name": "Snack Attack",
+  "copyright": "Original AI synthesis; Be Insiculous; CC0-1.0",
+  "presets": [
+    {
+      "name": "skip_bass",
+      "bank": 0,
+      "program": 58,
+      "zones": [
+        {
+          "wav": "rendered/skip_bass_45.wav",
+          "keys": [
+            45,
+            45
+          ],
+          "root": 45,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/skip_bass_52.wav",
+          "keys": [
+            52,
+            52
+          ],
+          "root": 52,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/skip_bass_55.wav",
+          "keys": [
+            55,
+            55
+          ],
+          "root": 55,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/skip_bass_57.wav",
+          "keys": [
+            57,
+            57
+          ],
+          "root": 57,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "spring_chip",
+      "bank": 0,
+      "program": 0,
+      "zones": [
+        {
+          "wav": "rendered/spring_chip_72.wav",
+          "keys": [
+            72,
+            72
+          ],
+          "root": 72,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/spring_chip_76.wav",
+          "keys": [
+            76,
+            76
+          ],
+          "root": 76,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/spring_chip_79.wav",
+          "keys": [
+            79,
+            79
+          ],
+          "root": 79,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/spring_chip_81.wav",
+          "keys": [
+            81,
+            81
+          ],
+          "root": 81,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/spring_chip_84.wav",
+          "keys": [
+            84,
+            84
+          ],
+          "root": 84,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/spring_chip_88.wav",
+          "keys": [
+            88,
+            88
+          ],
+          "root": 88,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/spring_chip_91.wav",
+          "keys": [
+            91,
+            91
+          ],
+          "root": 91,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "crumb_chord",
+      "bank": 0,
+      "program": 1,
+      "zones": [
+        {
+          "wav": "rendered/crumb_chord_55.wav",
+          "keys": [
+            55,
+            55
+          ],
+          "root": 55,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/crumb_chord_60.wav",
+          "keys": [
+            60,
+            60
+          ],
+          "root": 60,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/crumb_chord_64.wav",
+          "keys": [
+            64,
+            64
+          ],
+          "root": 64,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/crumb_chord_69.wav",
+          "keys": [
+            69,
+            69
+          ],
+          "root": 69,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "Snack drums",
+      "bank": 128,
+      "program": 0,
+      "zones": [
+        {
+          "wav": "rendered/snack_kick_36.wav",
+          "keys": [
+            36,
+            36
+          ],
+          "root": 36,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/snack_snare_38.wav",
+          "keys": [
+            38,
+            38
+          ],
+          "root": 38,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/crisp_hat_42.wav",
+          "keys": [
+            42,
+            42
+          ],
+          "root": 42,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "golden_bite",
+      "bank": 0,
+      "program": 21,
+      "zones": [
+        {
+          "wav": "rendered/golden_bite_72.wav",
+          "keys": [
+            72,
+            72
+          ],
+          "root": 72,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/golden_bite_76.wav",
+          "keys": [
+            76,
+            76
+          ],
+          "root": 76,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/golden_bite_79.wav",
+          "keys": [
+            79,
+            79
+          ],
+          "root": 79,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/golden_bite_81.wav",
+          "keys": [
+            81,
+            81
+          ],
+          "root": 81,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/golden_bite_84.wav",
+          "keys": [
+            84,
+            84
+          ],
+          "root": 84,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "silver_bite",
+      "bank": 0,
+      "program": 71,
+      "zones": [
+        {
+          "wav": "rendered/silver_bite_72.wav",
+          "keys": [
+            72,
+            72
+          ],
+          "root": 72,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/silver_bite_76.wav",
+          "keys": [
+            76,
+            76
+          ],
+          "root": 76,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/silver_bite_79.wav",
+          "keys": [
+            79,
+            79
+          ],
+          "root": 79,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/silver_bite_81.wav",
+          "keys": [
+            81,
+            81
+          ],
+          "root": 81,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/silver_bite_84.wav",
+          "keys": [
+            84,
+            84
+          ],
+          "root": 84,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "paw_click",
+      "bank": 0,
+      "program": 115,
+      "zones": [
+        {
+          "wav": "rendered/paw_click_69.wav",
+          "keys": [
+            69,
+            69
+          ],
+          "root": 69,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/paw_click_72.wav",
+          "keys": [
+            72,
+            72
+          ],
+          "root": 72,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/paw_click_76.wav",
+          "keys": [
+            76,
+            76
+          ],
+          "root": 76,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/paw_click_79.wav",
+          "keys": [
+            79,
+            79
+          ],
+          "root": 79,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    },
+    {
+      "name": "dog_down",
+      "bank": 0,
+      "program": 57,
+      "zones": [
+        {
+          "wav": "rendered/dog_down_45.wav",
+          "keys": [
+            45,
+            45
+          ],
+          "root": 45,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        },
+        {
+          "wav": "rendered/dog_down_52.wav",
+          "keys": [
+            52,
+            52
+          ],
+          "root": 52,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.35
+        }
+      ]
+    }
+  ]
+}

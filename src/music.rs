@@ -1,20 +1,12 @@
-//! Bratdog's music: Johann Strauss II's *Tritsch-Tratsch Polka*, which the engine's conductor
-//! plays as a song.
+//! Snack Attack: original A-minor chip-funk through the engine conductor.
 //!
-//! The background — the tuba's oom, the trombone's pah and the clarinet's counter-line —
-//! plays by itself from `init` on, through the menus and under the pause menu. Four moments
-//! trigger the song's bindings. A snack walks the polka's tune (the shared `romp` part) on the
-//! accordion for Frank and on the clarinet for the second dog, on the dog's own source: the
-//! pellet is gone in the same call, and a note on it would be released at once. A turn — a
-//! heading that changed when the tick applied it, never a key still in the buffer — clicks
-//! the woodblock on the dog's source. A death blats the trombone on the game's source, so it
-//! rings on whatever the next frame does. A move in the pause menu jams the `jam`
-//! counter-line. The backdrop grid ripples under each live dog's head on the song's bars and
-//! beats.
-//!
-//! The rules every game's song shares are the engine's `GameMusic`; what is here is the
-//! game's: its moments, its counts and where its pulse lands. A tick sends its turns (snake
-//! 0, then 1), then its snacks, then its deaths; a long frame runs whole ticks in order.
+//! Skipping bass, springy lead, clipped chords and drums play independently through
+//! menus and pause. The dogs share the romp melody, each on its own bright snack
+//! timbre and map source; removing a pellet cannot end it. Applied heading changes
+//! play short quiet rounded clicks, never keys still in the input buffer. Death's low
+//! chord uses the game source; pause navigation walks the playful jam counter-line.
+//! The tick still sends turns, snacks, then deaths in dog order. Long frames run
+//! whole ticks in order. GameMusic owns restart, pause-jam latch, pulse and telemetry.
 
 use engine_core::prelude::*;
 
@@ -81,8 +73,8 @@ impl Music {
         self.game.restart(ctx);
     }
 
-    /// Dog `index` ate: the tune's next unit, Frank's on the accordion and the second dog's on
-    /// the clarinet, on the dog's own source — its map entity, never the pellet's.
+    /// Dog `index` ate: the hook's next unit, Frank's on the square pluck and the second dog's on
+    /// the glassier triangle, on the dog's own source — its map entity, never the pellet's.
     pub(crate) fn snack(&mut self, ctx: &mut GameContext, index: usize, dog: EntityId) {
         self.counts.snacks += 1;
         let binding = if index == 0 { SNACK_BINDING } else { SNACK_TWO_BINDING };
@@ -97,7 +89,7 @@ impl Music {
         self.send(ctx, TURN_BINDING, source);
     }
 
-    /// A dog died: one trombone blat, on the game's source, so it rings on.
+    /// A dog died: one low chord, on the game's source, so it rings on.
     pub(crate) fn death(&mut self, ctx: &mut GameContext) {
         self.counts.deaths += 1;
         let source = ctx.sources.game();

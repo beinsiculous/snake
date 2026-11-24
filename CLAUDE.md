@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 cargo run                     # play the game
 cargo run --features editor   # run the game inside the engine's scene editor
 cargo build                   # compile check
-cargo test                    # run all 81 tests (headless, finish in about a second)
+cargo test                    # run all 82 tests (headless, finish in about a second)
 cargo test <test_name>        # run a single test
 ```
 
@@ -46,7 +46,7 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 **Not localized** (unlike Pong/Frogger): all strings are hardcoded English; there is no `assets/locales/`. The assets are `assets/fonts/font.ttf` and the synced sprites under `assets/sprites/`.
 
-**Tests (81)**: `src/gameplay_tests.rs` (37 — direction/buffering, step/grow/death, food placement, chaos rules, versus resolution, the pieces and the wrap seams, the snacks) plus inline `mod tests` in `spawning.rs` (7 — the layout, the ring), `achievements.rs` (5) and `constants.rs` (1 — the startup cards), and `src/flow_tests.rs` (15 — the match through the engine's `GameHarness` over the synced art: every clip the game types is in its sidecar, the maps, the wag on tick frames, the hurt after a right-angle turn into a wall, a versus head-on, the ring per mode, the collect, quitting after a death, the HUD and banner clear of the ring, the depth ladder, fair versus spawns, pellets off playing collects, played-out collects forgotten, a held-back pellet returning), `src/title_screen_tests.rs` (2 — the title art and its menu) and `src/music_tests.rs` (14 — the song through the harness's virtual clock: the sidecar, the committed meter, the moments and their sources, the dogs' lifecycle, the order within a tick, the pause jam, the pulse, the match start's identity rule, the missing bank). Everything is headless; new rules go into `rules.rs` precisely so they can be tested there.
+**Tests (82)**: `src/gameplay_tests.rs` (37 — direction/buffering, step/grow/death, food placement, chaos rules, versus resolution, the pieces and the wrap seams, the snacks) plus inline `mod tests` in `spawning.rs` (7 — the layout, the ring), `achievements.rs` (5) and `constants.rs` (1 — the startup cards), and `src/flow_tests.rs` (15 — the match through the engine's `GameHarness` over the synced art: every clip the game types is in its sidecar, the maps, the wag on tick frames, the hurt after a right-angle turn into a wall, a versus head-on, the ring per mode, the collect, quitting after a death, the HUD and banner clear of the ring, the depth ladder, fair versus spawns, pellets off playing collects, played-out collects forgotten, a held-back pellet returning), `src/title_screen_tests.rs` (2 — the title art and its menu) and `src/music_tests.rs` (15 — the song through the harness's virtual clock: the sidecar, the committed meter, the moments and their sources, the dogs' lifecycle, the order within a tick, the pause jam, the pulse, the match start's identity rule, the missing bank). Everything is headless; new rules go into `rules.rs` precisely so they can be tested there.
 
 ## Coordinate and scale conventions
 
@@ -67,76 +67,58 @@ Shipped by the art revamp's batch 9 (`coordination/art-revamp/plan.md` at the wo
 
 Still open: **Frank's final name** (a working name, Jesse's to settle), and **the angry meatball** — the roaming hazard, a shared cross-game character, planned as the batch after the re-skin.
 
-## Music (the Tritsch-Tratsch Polka, 2026-10)
+## Music (Snack Attack, 2026-11)
 
-Bratdog plays Johann Strauss II's *Tritsch-Tratsch Polka* through the engine's conductor
-(`training.md` § Conductor Pattern in the engine). The game's part is `src/music.rs` — its
-constants, its moments, its counts and its pulse — standing on the engine's `GameMusic`
-(`engine_core::game_music`), which carries the request, the match start's identity rule, the
-jam's latch, the beat and the telemetry. Its tests are `src/music_tests.rs`.
+Bratdog plays the original *Snack Attack*: 32 bars of A-minor chip-funk, 132 BPM,
+4/4 at 480 PPQ. A springy high/low answering hook, skipping bass, clipped offbeat
+chords and synthesized drums develop through A/B/break/reprise with fills and
+accents. Pitched backing and every asynchronous cue share A/C/E/G. The last actual
+backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
 
-- **The song** is `assets/ai/music/ai_bratdog.mid` and its sidecar: thirty-two bars of 2/4 in A
-  major at 124 BPM, about 31 s, looping on a phrase's downbeat. An agent sequenced it from memory
-  through the editor's command API while the editor still composed (`song new`, `song edit …`,
-  `song save ai/music/ai_bratdog.mid`); those score verbs are gone, the score is MIDI Evil's now
-  and the engine's `song` verbs map it. It sits under `ai/music` with the `ai_` prefix until a
-  person's pass promotes it; the Conductor panel's Save wrote the sidecar and the stanza in
-  `assets/ai/music/LICENSE`. Never hand-edit the sidecar — open the song in the Conductor panel
-  (`cargo run --features editor`, File → Open Song...) and save it again. The meter is written,
-  not assumed: a song without one is 4/4, and the bar lines and the pulse would fall every four
-  quarters.
-- **The background** — the tuba's oom on each beat, the trombone's pah on each off-beat, the
-  clarinet's counter-line — plays by itself from `init` on, through the menus, under the pause menu
-  and under the game-over panel. A track a part selects plays in no background, so the tune is
-  heard only as the dogs eat.
-- **Five bindings, three source kinds**, every part `Loop` and `quantize: Off` (a quantized trigger
-  in the loop's last beat would be parked on the seam and dropped):
+- The score remains `assets/ai/music/ai_bratdog.mid`; SongDocument owns the sidecar
+  and fingerprint. `music-source/` contains the editable MIDI Evil project, original
+  patches, deterministic compose/build recipes and real-engine auditions. Never
+  hand-edit the sidecar. Build and remap commands are in its README.
+- The backing plays independently from init, through menus, pause and game over.
+  Background tracks have distinct names from cue selectors. Five existing actions
+  retain the same parts, Loop/Off modes and source lifetimes:
 
-  | binding | moment | part | instrument | source |
-  |---|---|---|---|---|
-  | `snack` | Frank eats (`eat_food`, snake 0) | `romp` (the tune) | accordion | the dog's — its map entity, never the pellet's, which is gone in that call |
-  | `snack_two` | the second dog eats (versus) | `romp` (the tune) | clarinet | the dog's |
-  | `turn` | a heading that changed as a tick applied it (`apply_heading`) | `paws` (one click) | woodblock | the dog's |
-  | `death` | a dog dies (`kill`) | `dirge` (one blat) | trombone | the game's — it rings on whatever the next frame does |
-  | `menu` | a move in the pause menu | `jam` (the counter-line) | accordion | the menu's |
+  | action | moment | part | sound (legacy map identifier) | source |
+  | --- | --- | --- | --- | --- |
+  | snack | Frank eats | romp / melody | bright square bite (accordion, 21) | dog's map |
+  | snack_two | second dog eats | romp / melody | glassy triangle bite (clarinet, 71) | dog's map |
+  | turn | applied heading changes | paws | quiet rounded click (woodblock, 115) | dog's map |
+  | death | dog dies | dirge | low two-note chord (trombone, 57) | game |
+  | menu | pause navigation | jam | playful square answer (accordion, 21) | menu |
 
-  The two dogs walk **one** tune on two instruments; in solo `snack_two` is never sent. A turn is a
-  changed heading at apply time, never a key: a key for the heading the dog already has, or for
-  its reverse, is dropped by `next_direction` and clicks nothing, and the two-deep buffer clicks
-  once a tick at most.
-- **The dogs' lifecycle**: `destroy_snakes_and_food` despawns the dogs' maps at every `start_game`
-  and `reset_to_title`, so a dog's source ends in that frame's tail and the next match's dog
-  activates on its first turn or snack. A pellet's removal ends nothing.
-- **The order within a tick** is the order the tick runs: the turns (snake 0, then 1), the step,
-  the snacks in index order, then the deaths in index order (`finish_versus`) — so a tick's trace
-  is `turn` → `snack`/`snack_two` → `death`, and a head-on sends `death` twice. A long frame runs
-  whole ticks in order. `Music.triggered`, built only in tests, records the frame's calls.
-- **A match start decides by the song in the slot** (`GameMusic::restart`, from `start_game`, which
-  every match start takes): none → requested again; the game's own → back to its top; another song
-  (the Conductor panel's audition in the editor) → left alone.
-- **The pulse**: on each bar line a snack's ripple under each live dog's head, on any other beat a
-  quarter of it (`BEAT_PULSE_FRACTION`; zero is bars only), while Playing and never under the pause
-  menu; a dead dog's head is skipped. It runs after the frame's ticks, so the ripple is under the
-  head the frame draws — never the cell a tick just left, nor the far edge of a wrap.
-- **The pause menu keeps the engine's labels**, and its hint says nothing of the jam: a hint that
-  does overflows the engine's 300 px pause panel (insiculous_2d#202), and the text waits on that.
-  Only the pause menu jams.
-- **No recorded fallback.** A song that cannot play is logged once at `error` ("bratdog: the song
-  could not play: …"), every trigger is refused and counted, and the game is as silent as it was
-  before it had music; each match start asks again.
-- **Telemetry**: every five seconds a `conductor=on …` line with the game's `snacks`, `turns`,
-  `deaths`, `jam_units`, `pulsed` and `refused`, at `info` when asked — `?telemetry=1` on the web
-  page, `BRATDOG_TELEMETRY=1` natively. `init` ends with `bratdog: init complete`, the line the
-  boot measurement stops on.
-- **The bank** is `assets/soundfonts/bratdog.sf2`, FluidR3 GM's accordion (0:21), clarinet (0:71),
-  tuba (0:58), trombone (0:57) and woodblock (0:115), 3.48 MiB, cut by
-  `scripts/prepare_soundfont.sh` — a wrapper over the engine's `scripts/prepare_game_soundfont.sh`
-  with `--bank <path>` for a FluidR3_GM.sf2 got any other way; the source's and the output's
-  sha256s are in the `LICENSE` beside it. Budget: **the bank under 4 MiB** (the engine's script
-  refuses to write one over it), the song under 256 KiB. On the web every asset, the bank
-  included, is fetched before the first frame.
-- The browser bundles moved to **v7** (game) and **v6** (editor) with the music
-  (`src/web_entry.rs` names the four places each version lives).
+- The retained declared `tuba` slot (58) is a new original filtered square bass.
+  No gameplay action binds it; the backing uses its preset. All five declared slots
+  are loadable. Historical identifiers preserve mapping compatibility; these are
+  newly synthesized sounds, not orchestral sample substitutions.
+- The dogs walk one shared snack cursor with distinct voices. Applied turns sound
+  when the tick changes heading, never on buffered keys or a same/reverse heading.
+  Routing and gameplay are unchanged: turns, then snacks, then deaths, each in dog
+  index order; head-on deaths emit twice, and long frames finish whole ticks in order.
+- Pellet removal never ends a dog's note. `destroy_snakes_and_food` removes each
+  map on restart/title, ending its source in the frame tail. Death uses the game
+  source so it rings on. The next match activates new dog sources as needed.
+- Match restart requests a missing song, seeks this game's own song to its top, and
+  leaves an editor audition of another song alone. Pause navigation retains its
+  existing jam latch and labels. No hint text was added to the narrow pause panel.
+- Bar/beat pulses stay under live heads after the frame's ticks, skip dead dogs and
+  stop under pause. `GameMusic` retains failure/refusal reporting and telemetry:
+  snacks, turns, deaths, jam_units, pulsed and refused (`?telemetry=1` or
+  `BRATDOG_TELEMETRY=1`). Missing audio has no recorded fallback.
+- `assets/soundfonts/ai_bratdog.sf2` contains original finite exact-key MIDI Evil
+  samples, five declared triggered slots, one layer per note and a bank below 4 MiB.
+  `scripts/prepare_soundfont.sh` stages exports through the common engine builder;
+  no bank download or alternative synthesis fallback. Sources never enter assets.
+- Local audition bundles keep game `/games/bratdog/v7/` and editor
+  `/playground/snake/v6/`. Do not sync/publish over deployed immutable versions;
+  publication requires the four-entry checklists in src/web_entry.rs to agree.
+- Historical editor songs need their original bank and license restored from Git;
+  do not retarget them to the new synthesis bank. The source README gives the
+  pre-migration revision and an isolated-worktree recovery command.
 
 ## Work tracking
 
