@@ -146,6 +146,6 @@ doc, never left as a bare `TODO:`, never dropped. The `file-issue` skill carries
 ## Review workflow
 
 - The adversarial-review skill lives in `.claude/skills/`. `review/` is shared by every session at once, so claim your own `review/<subject>/` with a plain `mkdir review/<subject>` (no `-p`: an existing directory belongs to another session and is never touched). Approved plans go to `review/<subject>/plan.md` and are reviewed via `scripts/request-review.sh plan review/<subject>/plan.md --reviewer=kimi` BEFORE implementation.
-- Commits over 100 changed lines are gated by `scripts/commit-review-hook.sh`; the `ADV_REVIEWED=1` prefix is allowed only after a code-mode review adjudicated with the user, or when the user explicitly skipped review.
+- Commits over 100 changed lines are gated by `scripts/commit-review-hook.sh`; `ADV_REVIEWED=1` asserts a code-mode review actually happened and is not a skip. Skipping is the developer's call, made in the last lines of the commit message (`Adversarial-Review-Skipped: <reason over 10 characters>` and `Skip-Signed-Off-By: <name>`); an agent never writes those trailers — it asks instead.
 - `review/` holds gitignored transients (only `.gitkeep` is tracked).
 - NOTE: `scripts/request-review.sh` and `scripts/commit-review-hook.sh` are copies — the canonical ones live in the working-set root, not in `insiculous_2d`. Never edit a copy: fix the root's and re-copy, and `scripts/check-skill-parity.sh` there reports any repo that drifted.
