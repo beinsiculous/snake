@@ -113,8 +113,8 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   samples, five declared triggered slots, one layer per note and a bank below 4 MiB.
   `scripts/prepare_soundfont.sh` stages exports through the common engine builder;
   no bank download or alternative synthesis fallback. Sources never enter assets.
-- Website release bundles use game `/games/bratdog/v8/` and editor
-  `/playground/snake/v7/`. The matching site content and bundles
+- Website release bundles use game `/games/bratdog/v9/` and editor
+  `/playground/snake/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Preserve previous version directories. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
