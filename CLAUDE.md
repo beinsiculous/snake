@@ -116,7 +116,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
 - Website release bundles use game `/games/bratdog/v9/` and editor
   `/playground/snake/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
-  Preserve previous version directories. The four-place checklists in
+  Keep only the current version on the site; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;
   do not retarget them to the new synthesis bank. The source README gives the
