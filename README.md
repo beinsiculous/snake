@@ -7,7 +7,7 @@ Game 4 of the 20 Games Challenge, built on the sibling [`insiculous_2d`](../../i
 ```bash
 cargo run                     # play
 cargo run --features editor   # run inside the engine's scene editor
-cargo test                    # 65 headless tests
+cargo test                    # run the headless suite
 ```
 
 The same build runs in the browser at [beinsiculous.com/playground/bratdog/](https://beinsiculous.com/playground/bratdog/): the game inside the editor, layout only — the rules are compiled in and nothing you change there persists.

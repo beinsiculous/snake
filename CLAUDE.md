@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 cargo run                     # play the game
 cargo run --features editor   # run the game inside the engine's scene editor
 cargo build                   # compile check
-cargo test                    # run all 82 tests (headless, finish in about a second)
+cargo test                    # run the headless suite
 cargo test <test_name>        # run a single test
 ```
 
@@ -46,7 +46,7 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 **Not localized** (unlike Pong/Frogger): all strings are hardcoded English; there is no `assets/locales/`. The assets are `assets/fonts/font.ttf` and the synced sprites under `assets/sprites/`.
 
-**Tests (82)**: `src/gameplay_tests.rs` (37 — direction/buffering, step/grow/death, food placement, chaos rules, versus resolution, the pieces and the wrap seams, the snacks) plus inline `mod tests` in `spawning.rs` (7 — the layout, the ring), `achievements.rs` (5) and `constants.rs` (1 — the startup cards), and `src/flow_tests.rs` (15 — the match through the engine's `GameHarness` over the synced art: every clip the game types is in its sidecar, the maps, the wag on tick frames, the hurt after a right-angle turn into a wall, a versus head-on, the ring per mode, the collect, quitting after a death, the HUD and banner clear of the ring, the depth ladder, fair versus spawns, pellets off playing collects, played-out collects forgotten, a held-back pellet returning), `src/title_screen_tests.rs` (2 — the title art and its menu) and `src/music_tests.rs` (15 — the song through the harness's virtual clock: the sidecar, the committed meter, the moments and their sources, the dogs' lifecycle, the order within a tick, the pause jam, the pulse, the match start's identity rule, the missing bank). Everything is headless; new rules go into `rules.rs` precisely so they can be tested there.
+**Tests**: `src/gameplay_tests.rs` (direction/buffering, step/grow/death, food placement, chaos rules, versus resolution, the pieces and the wrap seams, the snacks) plus inline `mod tests` in `spawning.rs` (the layout, the ring), `achievements.rs` and `constants.rs` (the startup cards), and `src/flow_tests.rs` (the match through the engine's `GameHarness` over the synced art: every clip the game types is in its sidecar, the maps, the wag on tick frames, the hurt after a right-angle turn into a wall, a versus head-on, the ring per mode, the collect, quitting after a death, the HUD and banner clear of the ring, the depth ladder, fair versus spawns, pellets off playing collects, played-out collects forgotten, a held-back pellet returning), `src/title_screen_tests.rs` (the title art and its menu) and `src/music_tests.rs` (the song through the harness's virtual clock: the sidecar, the committed meter, the moments and their sources, the dogs' lifecycle, the order within a tick, the pause jam, the pulse, the match start's identity rule, the missing bank). Everything is headless; new rules go into `rules.rs` precisely so they can be tested there.
 
 ## Coordinate and scale conventions
 
