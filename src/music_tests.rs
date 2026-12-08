@@ -31,7 +31,7 @@ fn repository_assets() -> PathBuf {
 
 fn committed_song() -> SongData {
     let bytes = std::fs::read(repository_assets().join(SONG_PATH)).expect("the song is committed");
-    SongData::from_smf(&bytes).expect("the song parses").0
+    SongData::from_smf(&bytes).expect("the song parses")
 }
 
 fn conductor(harness: &GameHarness<SnakeGame>) -> PositionSnapshot {
