@@ -312,10 +312,12 @@ fn a_match_start_requests_the_song_into_an_empty_slot_and_takes_its_own_back_to_
 
     hold_the_dogs(&mut harness);
     poll(&mut harness, DRAINED, "the song past its first beat", |harness| beats_into_the_song(harness) >= 1);
+    let seeks = conductor(&harness).reconstructions;
     harness.context(|game, ctx| game.start_game(ctx));
     settle(&mut harness);
+    assert_eq!(conductor(&harness).reconstructions, seeks + 1, "the match start seeks the song to its top, once");
     let position = harness.audio().song_position().expect("playing");
-    assert_eq!((position.bar, position.beat), (0, 0), "a match begins at the top of the score");
+    assert_eq!(position.bar, 0, "a match begins in the score's first bar");
 }
 
 /// An asset folder holding every directory the game reads but `soundfonts/`, each a link to
