@@ -263,6 +263,7 @@ impl SnakeGame {
         ripple_grid(ctx.world, pos, GRID_IMPULSE_EAT_STRENGTH, GRID_IMPULSE_EAT_RADIUS);
         let dog = self.snakes[i].map;
         self.music.snack(ctx, i, dog);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId(i as u8), "hit"));
 
         // Achievements are a single-player pursuit; versus rounds skip them.
         if self.mode == GameMode::SinglePlayer {
@@ -329,6 +330,10 @@ impl SnakeGame {
         self.retile_dogs(ctx.world);
         self.state = GameState::Playing;
         self.music.restart(ctx);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Frank", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerVersus {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Bratdog 2", "#F5C451"));
+        }
     }
 
     /// Build a snake: its starting cells and its body map.
@@ -351,6 +356,7 @@ impl SnakeGame {
         ctx.particles.spawn_burst(head_pos, &effects::death_burst(&theme, self.sheets.white, color));
         ripple_grid(ctx.world, head_pos, GRID_IMPULSE_DEATH_STRENGTH, GRID_IMPULSE_DEATH_RADIUS);
         self.music.death(ctx);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId(i as u8), "eliminate"));
     }
 
     /// End a single-player run. Entities stay on screen behind the overlay;
