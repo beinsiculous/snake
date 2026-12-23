@@ -23,6 +23,8 @@ mod music;
 mod music_tests;
 mod spawning;
 #[cfg(test)]
+mod settings_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod title_screen_tests;

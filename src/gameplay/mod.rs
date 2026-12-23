@@ -35,7 +35,7 @@ impl SnakeGame {
     pub(crate) fn update_gameplay(&mut self, ctx: &mut GameContext) {
         // F1 toggles the collider debug overlay (Snake has no colliders, so
         // it only proves the point — kept for convention parity).
-        if ctx.input.is_key_just_pressed(KeyCode::F1) {
+        if ctx.input.is_key_just_pressed(KeyCode::F1) && !self.pause.settings_open() {
             self.debug_colliders = !self.debug_colliders;
         }
 
@@ -43,7 +43,7 @@ impl SnakeGame {
         // input, no timers, no wag; the engine holds the backdrop still, and the
         // overlay is drawn in the UI pass.
         if self.state == GameState::Playing {
-            let action = self.pause.update(ctx.players, ctx.input, ctx.window_size);
+            let action = self.pause.update_with_settings(ctx);
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }
@@ -57,7 +57,7 @@ impl SnakeGame {
                 }
                 PauseAction::Idle => {}
             }
-            self.music.follow_pause(ctx, self.pause.is_active());
+            self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
             if self.pause.is_active() {
                 return;
             }
