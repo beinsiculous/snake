@@ -35,7 +35,7 @@ impl SnakeGame {
     pub(crate) fn update_gameplay(&mut self, ctx: &mut GameContext) {
         // F1 toggles the collider debug overlay (Snake has no colliders, so
         // it only proves the point — kept for convention parity).
-        if ctx.input.is_key_just_pressed(KeyCode::F1) {
+        if ctx.input.is_key_just_pressed(KeyCode::F1) && !self.pause.settings_open() {
             self.debug_colliders = !self.debug_colliders;
         }
 
@@ -43,7 +43,7 @@ impl SnakeGame {
         // input, no timers, no wag; the engine holds the backdrop still, and the
         // overlay is drawn in the UI pass.
         if self.state == GameState::Playing {
-            let action = self.pause.update(ctx.players, ctx.input, ctx.window_size);
+            let action = self.pause.update_with_settings(ctx);
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }
@@ -57,7 +57,7 @@ impl SnakeGame {
                 }
                 PauseAction::Idle => {}
             }
-            self.music.follow_pause(ctx, self.pause.is_active());
+            self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
             if self.pause.is_active() {
                 return;
             }
@@ -133,11 +133,11 @@ impl SnakeGame {
     fn buffer_direction_input(&mut self, ctx: &GameContext) {
         match self.mode {
             GameMode::SinglePlayer => {
-                self.buffer_for_snake(ctx, 0, &[PlayerId::P1, PlayerId::P2])
+                self.buffer_for_snake(ctx, &ctx.players.solo(), 0, &[PlayerId::P1, PlayerId::P2])
             }
             GameMode::TwoPlayerVersus => {
-                self.buffer_for_snake(ctx, 0, &[PlayerId::P1]);
-                self.buffer_for_snake(ctx, 1, &[PlayerId::P2]);
+                self.buffer_for_snake(ctx, ctx.players, 0, &[PlayerId::P1]);
+                self.buffer_for_snake(ctx, ctx.players, 1, &[PlayerId::P2]);
             }
         }
     }
@@ -145,7 +145,7 @@ impl SnakeGame {
     /// Queue turns for snake `i` from any of `players`, newest last. The queue
     /// only takes a turn that differs from the one before it, so holding a
     /// direction doesn't flood the buffer.
-    fn buffer_for_snake(&mut self, ctx: &GameContext, i: usize, players: &[PlayerId]) {
+    fn buffer_for_snake(&mut self, ctx: &GameContext, bindings: &InputSettings, i: usize, players: &[PlayerId]) {
         const DIR_ACTIONS: [(GameAction, Direction); 4] = [
             (GameAction::MoveUp, Direction::Up),
             (GameAction::MoveDown, Direction::Down),
@@ -159,7 +159,7 @@ impl SnakeGame {
         for (action, dir) in DIR_ACTIONS {
             let pressed = players
                 .iter()
-                .any(|&p| ctx.players.just_activated(p, action, ctx.input));
+                .any(|&p| bindings.just_activated(p, action, ctx.input));
             let queue = &mut self.snakes[i].input_queue;
             if pressed && queue.len() < INPUT_QUEUE_CAP && queue.back() != Some(&dir) {
                 queue.push_back(dir);
@@ -263,6 +263,7 @@ impl SnakeGame {
         ripple_grid(ctx.world, pos, GRID_IMPULSE_EAT_STRENGTH, GRID_IMPULSE_EAT_RADIUS);
         let dog = self.snakes[i].map;
         self.music.snack(ctx, i, dog);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId(i as u8), "hit"));
 
         // Achievements are a single-player pursuit; versus rounds skip them.
         if self.mode == GameMode::SinglePlayer {
@@ -294,7 +295,7 @@ impl SnakeGame {
     fn handle_state_input(&mut self, ctx: &mut GameContext) {
         // Playing's Menu edge is consumed by the pause gate, not here.
         if let GameState::GameOver { .. } = &self.state {
-            if ctx.players.just_activated_any(GameAction::Action1, ctx.input) {
+            if ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input) {
                 self.start_game(ctx);
             } else if ctx.players.just_activated_any(GameAction::Menu, ctx.input) {
                 self.reset_to_title(ctx.world);
@@ -329,6 +330,10 @@ impl SnakeGame {
         self.retile_dogs(ctx.world);
         self.state = GameState::Playing;
         self.music.restart(ctx);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Frank", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerVersus {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Bratdog 2", "#F5C451"));
+        }
     }
 
     /// Build a snake: its starting cells and its body map.
@@ -351,6 +356,7 @@ impl SnakeGame {
         ctx.particles.spawn_burst(head_pos, &effects::death_burst(&theme, self.sheets.white, color));
         ripple_grid(ctx.world, head_pos, GRID_IMPULSE_DEATH_STRENGTH, GRID_IMPULSE_DEATH_RADIUS);
         self.music.death(ctx);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId(i as u8), "eliminate"));
     }
 
     /// End a single-player run. Entities stay on screen behind the overlay;

@@ -219,6 +219,8 @@ pub struct SnakeGame {
 
     /// Pause state + menu, driven from the `Playing` state.
     pub(crate) pause: PauseMenu,
+    /// The Settings menu the pause menu also carries, opened from the title screen.
+    pub(crate) settings_menu: SettingsMenu,
 
     /// F1 toggles magenta collider outlines over the sprites.
     pub(crate) debug_colliders: bool,
@@ -244,7 +246,8 @@ impl Default for SnakeGame {
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
-            pause: PauseMenu::new(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),
         }

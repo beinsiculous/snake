@@ -33,7 +33,7 @@ use std::path::PathBuf;
 /// 3. the site's `src/content/games/<slug>.md` `wasm:` path,
 /// 4. the deployed dir `insiculous_web/public/games/<slug>/v<N>/`.
 #[cfg(not(feature = "editor"))]
-const ASSET_BASE: &str = "/games/bratdog/v9/assets";
+const ASSET_BASE: &str = "/games/bratdog/v12/assets";
 
 /// Where the editor bundle serves its assets from; also its VFS key base.
 ///
@@ -81,6 +81,8 @@ fn run_configured_game() -> Result<(), engine_core::EngineError> {
     let config = crate::game_config(ASSET_BASE)
         .with_achievement_save_path("beinsiculous.games.bratdog.achievements")
         .with_input_settings_path("beinsiculous.games.bratdog.input")
+        .with_default_studio_settings()
+        .with_default_game_settings("bratdog")
         .with_score_save_path("beinsiculous.games.bratdog.scores")
         // The keys this game saved under before its rename: read at boot and folded
         // in, never written, so a player keeps their progress across the rename.

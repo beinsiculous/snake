@@ -12,6 +12,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerVersus,
     Achievements,
+    Settings,
     Exit,
 }
 
@@ -22,17 +23,19 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerVersus,
     TitleItem::Achievements,
+    TitleItem::Settings,
     TitleItem::Exit,
 ];
 #[cfg(target_arch = "wasm32")]
 pub(crate) const TITLE_ITEMS: &[TitleItem] =
-    &[TitleItem::OnePlayer, TitleItem::TwoPlayerVersus, TitleItem::Exit];
+    &[TitleItem::OnePlayer, TitleItem::TwoPlayerVersus, TitleItem::Settings, TitleItem::Exit];
 
 pub(crate) fn title_label(item: TitleItem) -> &'static str {
     match item {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerVersus => "2 Player Versus",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
 }
@@ -63,8 +66,23 @@ pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     }
 }
 
+/// What the shared Settings menu shows for Bratdog, from the title and from the pause menu.
+pub(crate) fn settings_descriptor() -> SettingsDescriptor {
+    SettingsDescriptor::new().with_player_count(2).with_actions([
+        ActionLabel::new(GameAction::MoveUp, "settings.action.move_up", "Trot Up"),
+        ActionLabel::new(GameAction::MoveDown, "settings.action.move_down", "Trot Down"),
+        ActionLabel::new(GameAction::MoveLeft, "settings.action.move_left", "Trot Left"),
+        ActionLabel::new(GameAction::MoveRight, "settings.action.move_right", "Trot Right"),
+        ActionLabel::new(GameAction::Action1, "settings.action.play_again", "Play Again"),
+    ])
+}
+
 impl SnakeGame {
     pub(crate) fn update_title_input(&mut self, ctx: &mut GameContext, selection: u8) {
+        if self.settings_menu.is_open() {
+            self.settings_menu.update(ctx);
+            return;
+        }
         let input = MenuInput::read(ctx.input);
         let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU)
             .panel
@@ -80,6 +98,9 @@ impl SnakeGame {
         self.state = GameState::TitleScreen { selection };
 
         if input.confirm || mouse.clicked.is_some() {
+            // A Party Room guest steers these menus too, but the host's own preferences
+            // answer to the devices on this machine only.
+            let local_confirm = MenuInput::read_local_title_confirm(ctx.input) || mouse.clicked.is_some();
             match TITLE_ITEMS[selection as usize] {
                 TitleItem::OnePlayer => {
                     self.mode = GameMode::SinglePlayer;
@@ -90,6 +111,12 @@ impl SnakeGame {
                     self.state = GameState::ModeSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Settings if local_confirm => {
+                    self.settings_menu.open();
+                    // From this frame on, so the editor's own shortcuts never act behind it.
+                    ctx.request_modal_input_capture();
+                }
+                TitleItem::Settings => {}
                 TitleItem::Exit => ctx.request_exit(),
             }
         }
