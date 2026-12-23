@@ -133,11 +133,11 @@ impl SnakeGame {
     fn buffer_direction_input(&mut self, ctx: &GameContext) {
         match self.mode {
             GameMode::SinglePlayer => {
-                self.buffer_for_snake(ctx, 0, &[PlayerId::P1, PlayerId::P2])
+                self.buffer_for_snake(ctx, &ctx.players.solo(), 0, &[PlayerId::P1, PlayerId::P2])
             }
             GameMode::TwoPlayerVersus => {
-                self.buffer_for_snake(ctx, 0, &[PlayerId::P1]);
-                self.buffer_for_snake(ctx, 1, &[PlayerId::P2]);
+                self.buffer_for_snake(ctx, ctx.players, 0, &[PlayerId::P1]);
+                self.buffer_for_snake(ctx, ctx.players, 1, &[PlayerId::P2]);
             }
         }
     }
@@ -145,7 +145,7 @@ impl SnakeGame {
     /// Queue turns for snake `i` from any of `players`, newest last. The queue
     /// only takes a turn that differs from the one before it, so holding a
     /// direction doesn't flood the buffer.
-    fn buffer_for_snake(&mut self, ctx: &GameContext, i: usize, players: &[PlayerId]) {
+    fn buffer_for_snake(&mut self, ctx: &GameContext, bindings: &InputSettings, i: usize, players: &[PlayerId]) {
         const DIR_ACTIONS: [(GameAction, Direction); 4] = [
             (GameAction::MoveUp, Direction::Up),
             (GameAction::MoveDown, Direction::Down),
@@ -159,7 +159,7 @@ impl SnakeGame {
         for (action, dir) in DIR_ACTIONS {
             let pressed = players
                 .iter()
-                .any(|&p| ctx.players.just_activated(p, action, ctx.input));
+                .any(|&p| bindings.just_activated(p, action, ctx.input));
             let queue = &mut self.snakes[i].input_queue;
             if pressed && queue.len() < INPUT_QUEUE_CAP && queue.back() != Some(&dir) {
                 queue.push_back(dir);
@@ -295,7 +295,7 @@ impl SnakeGame {
     fn handle_state_input(&mut self, ctx: &mut GameContext) {
         // Playing's Menu edge is consumed by the pause gate, not here.
         if let GameState::GameOver { .. } = &self.state {
-            if ctx.players.just_activated_any(GameAction::Action1, ctx.input) {
+            if ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input) {
                 self.start_game(ctx);
             } else if ctx.players.just_activated_any(GameAction::Menu, ctx.input) {
                 self.reset_to_title(ctx.world);

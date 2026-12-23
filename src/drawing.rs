@@ -178,7 +178,8 @@ impl SnakeGame {
         let panel = MenuPanel::new(&title, Vec2::new(cx, cy), 360.0, 2);
         let mut y = panel.begin(ctx.ui, &style);
         y = panel.line(ctx.ui, y, &detail, &style);
-        let fire = |player| ctx.players.prompt_label(player, GameAction::Action1);
+        let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
+        let fire = |player| players.prompt_label(player, GameAction::Action1);
         let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
         panel.line(ctx.ui, y, &again, &style);
         panel.hint(ctx.ui, "ESC for title screen", &style);

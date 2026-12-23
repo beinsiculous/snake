@@ -203,3 +203,56 @@ fn f1_pressed_inside_settings_leaves_the_collider_overlay_alone() {
     harness.tap(KeyCode::F1);
     assert_eq!(harness.game().debug_colliders, before);
 }
+
+fn start_one_player_match(harness: &mut Harness) {
+    harness.context(|game, ctx| {
+        game.mode = GameMode::SinglePlayer;
+        game.start_game(ctx);
+    });
+    harness.step(FRAME, &[]);
+}
+
+#[test]
+fn a_key_swapped_onto_player_two_is_dead_for_a_lone_player_and_kept_for_two() {
+    let mut harness = title_harness();
+    start_one_player_match(&mut harness);
+    open_from_pause(&mut harness);
+    harness.rebind_in_settings("Trot Up", KeyCode::ArrowUp);
+    harness.tap(KeyCode::Escape);
+    harness.tap(KeyCode::Escape);
+
+    assert!(first_action_answers(&mut harness, KeyCode::ArrowUp));
+    assert!(!(first_action_answers(&mut harness, FIRST_ACTION_KEY)), "the old key is gone");
+    harness.context(|_, ctx| {
+        assert!(ctx.players.prompt_label(PlayerId::P2, GameAction::MoveUp) == "W", "player two has it");
+    });
+}
+
+/// Ends the running match with player one's Up key swapped onto player two's fire.
+fn end_with_fire_swapped(harness: &mut Harness) {
+    harness.context(|game, ctx| {
+        ctx.players
+            .rebind_with_swap(PlayerId::P1, GameAction::MoveUp, PlayerSource::Keyboard(KeyCode::Enter))
+            .expect("the swap is taken");
+        game.state = GameState::GameOver { result: GameResult::Solo(DeathCause::Wall) };
+    });
+    harness.step(FRAME, &[]);
+}
+
+#[test]
+fn a_swapped_out_key_restarts_a_match_for_two_and_not_for_one() {
+    let mut harness = title_harness();
+    start_one_player_match(&mut harness);
+    end_with_fire_swapped(&mut harness);
+    assert!(harness.draws_text("SPACE or A to play again"), "the pad's A, and not the W key");
+    harness.tap(KeyCode::KeyW);
+    assert!(matches!(harness.game().state, GameState::GameOver { .. }));
+    harness.tap(KeyCode::Space);
+    assert!(!matches!(harness.game().state, GameState::GameOver { .. }));
+
+    start_two_player_match(&mut harness);
+    end_with_fire_swapped(&mut harness);
+    assert!(harness.draws_text("SPACE or W to play again"));
+    harness.tap(KeyCode::KeyW);
+    assert!(!matches!(harness.game().state, GameState::GameOver { .. }));
+}
