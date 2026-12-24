@@ -26,7 +26,8 @@ choose either coat. Tie on a picnic bow, try a spiked
 collar or let your dog run bare. Your dog's coat continues around corners
 and grows with every snack.
 
-Pause with Escape or Start and open **Players** to change gear mid-match.
+Pause with Escape, a controller’s Start button or **Menu** on a touch screen.
+Open **Players** to change gear mid-match.
 Choose **Cancel** to keep your previous look. **Animate** and **Step pose**
 let you inspect the outfit at your own pace. Change seats and names at the
 title screen.
@@ -36,6 +37,10 @@ If the game reports **Session only**, your changes will last until you leave.
 Everyone on the device shares scores and achievements.
 
 ## Controls
+
+Tap a menu row to choose it. The direction pad and Start button control P1.
+Tap **Menu** to pause or go back. In Versus, P2 needs a keyboard or an
+assigned controller.
 
 Bindings live in `saves/input_settings.json` (created on first run, hand-editable). Defaults:
 

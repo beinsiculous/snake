@@ -59,7 +59,7 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 **All tuning lives in `src/constants.rs`** (grid dims, tick times, the sheets and their depths, colours, achievement thresholds) and all entity creation in `src/spawning.rs`. Values tuned live in the editor inspector must be copied back into constants.rs to persist.
 
-**Paths:** assets and saves anchor to `engine_core::game_root!()` (main.rs), so `cargo run` works from any cwd. Achievements persist to `saves/snake_achievements.json`; the 9 definitions, grouped `DISPLAY_SECTIONS`, and unlock logic live in `achievements.rs` (length milestones + per-mode feasts unlock live from `eat_food`; Ouroboros on a self-bite death; Quick Snack on fast back-to-back eats). The ids keep the game's original names because the saves persist them; the titles and descriptions are Bratdog's. The high-score keys (`solo`, `versus`) are unchanged too, so a returning player's list mixes scores from the old 26×16 board with the 24×15 one — accepted, and a local list only.
+**Paths:** `native_config` (lib.rs) takes the assets and saves directories from the engine's `GamePlaces`, so `cargo run` works from any cwd and a phone keeps the two apart. `android_main` beside it is the Android app's way in and `mobile.env` names the app; `insiculous_2d/docs/MOBILE.md` builds both apps. Achievements persist to `saves/snake_achievements.json`; the 9 definitions, grouped `DISPLAY_SECTIONS`, and unlock logic live in `achievements.rs` (length milestones + per-mode feasts unlock live from `eat_food`; Ouroboros on a self-bite death; Quick Snack on fast back-to-back eats). The ids keep the game's original names because the saves persist them; the titles and descriptions are Bratdog's. The high-score keys (`solo`, `versus`) are unchanged too, so a returning player's list mixes scores from the old 26×16 board with the 24×15 one — accepted, and a local list only.
 
 **Not localized** (unlike Pong/Frogger): all strings are hardcoded English; there is no `assets/locales/`. The assets are `assets/fonts/font.ttf` and the synced sprites under `assets/sprites/`.
 
@@ -136,7 +136,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Build the playable game for `/games/bratdog/v14/`. The local editor
+- Build the playable game for `/games/bratdog/v15/`. The local editor
   uses `/playground/snake/v10/` for its changed asset set. Studio keeps
   the published v9 editor and its original assets together until a separate
   editor rollout. Keep the previous playable version for rollback. The checks in
