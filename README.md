@@ -16,6 +16,8 @@ Requires the engine checkout side by side: `../../insiculous_2d` (relative path 
 
 ## Controls
 
+On a touch screen the controls are on the screen: a direction pad and Start, beside Menu, which pauses or goes back. Tap a menu row to choose it.
+
 Bindings live in `saves/input_settings.json` (created on first run, hand-editable). Defaults:
 
 | Action | Player 1 | Player 2 | Gamepad |

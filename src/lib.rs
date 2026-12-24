@@ -28,6 +28,8 @@ mod settings_tests;
 mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
+#[cfg(test)]
+mod touch_tests;
 mod types;
 
 #[cfg(target_arch = "wasm32")]
@@ -65,6 +67,28 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
+        .with_touch_controls(
+            TouchControls::new(TouchLayout::DpadAction)
+                .with_button(GameAction::Action1, "Start"),
+        )
+}
+
+/// The config of every build with a file system: the shared one, and where its saves go.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_config(places: &engine_core::native::GamePlaces) -> GameConfig {
+    game_config(&places.asset_base())
+        .with_achievement_save_path(places.save_path("snake_achievements.json"))
+        .with_input_settings_path(places.save_path("input_settings.json"))
+        .with_default_studio_settings()
+        .with_default_game_settings("bratdog")
+        .with_score_save_path(places.save_path("snake_scores.json"))
+}
+
+/// Android's way in: its activity loads the library and calls this.
+#[cfg(target_os = "android")]
+#[no_mangle]
+fn android_main(app: engine_core::native::android::AndroidApp) {
+    engine_core::native::android::run(app, |places| (SnakeGame::default(), native_config(places)));
 }
 
 impl Game for SnakeGame {

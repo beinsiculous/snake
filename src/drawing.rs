@@ -19,14 +19,14 @@ impl SnakeGame {
 
     fn draw_title(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let layout = title_layout("BRATDOG", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU);
+        let layout = title_layout("BRATDOG", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale());
         draw_title_art(ctx.ui, ctx.window_size, &layout, self.title_art.as_ref());
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &item) in TITLE_ITEMS.iter().enumerate() {
             y = panel.item(ctx.ui, y, title_label(item), i as u8 == selection, &style);
         }
-        panel.hint(ctx.ui, "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", ""), &style);
         if self.settings_menu.is_open() {
             self.settings_menu.draw_in_context(ctx, &style);
         }
@@ -34,7 +34,7 @@ impl SnakeGame {
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size);
+        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size, ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &mode) in ChaosMode::ALL.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -97,7 +97,7 @@ impl SnakeGame {
             y += 6.0;
         }
 
-        panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC, SPACE, or click to go back", "Tap to go back"), &style);
     }
 
     fn draw_gameplay(&self, ctx: &mut GameContext) {
@@ -175,13 +175,16 @@ impl SnakeGame {
             }
         };
         let style = self.menu_style();
-        let panel = MenuPanel::new(&title, Vec2::new(cx, cy), 360.0, 2);
+        let panel = MenuPanel::new(&title, Vec2::new(cx, cy), 360.0, 2).scaled(ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         y = panel.line(ctx.ui, y, &detail, &style);
         let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
         let fire = |player| players.prompt_label(player, GameAction::Action1);
-        let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+        let again = match ctx.touch.label(GameAction::Action1) {
+                Some(button) => format!("{button} to play again"),
+                None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+            };
         panel.line(ctx.ui, y, &again, &style);
-        panel.hint(ctx.ui, "ESC for title screen", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
     }
 }

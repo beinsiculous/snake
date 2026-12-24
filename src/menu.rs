@@ -49,8 +49,8 @@ pub(crate) fn title_index(item: TitleItem) -> u8 {
 /// drawing half (`drawing.rs`) — the geometry must match or clicks land beside
 /// the drawn rows. Titles only affect the label, never the layout. The title
 /// screen's own layout is the engine's `title_layout`, shared the same way.
-pub(crate) fn mode_select_panel(title: &str, window_size: Vec2) -> MenuPanel {
-    MenuPanel::new(title, window_size / 2.0, 400.0, 4)
+pub(crate) fn mode_select_panel(title: &str, window_size: Vec2, menu_scale: f32) -> MenuPanel {
+    MenuPanel::new(title, window_size / 2.0, 400.0, 4).scaled(menu_scale)
 }
 pub(crate) fn achievements_panel(title: &str, window_size: Vec2) -> MenuPanel {
     MenuPanel::new(title, window_size / 2.0, window_size.x - 120.0, 15)
@@ -84,7 +84,7 @@ impl SnakeGame {
             return;
         }
         let input = MenuInput::read(ctx.input);
-        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU)
+        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale())
             .panel
             .mouse_select(ctx.input);
         let selection = mouse.hovered.unwrap_or(selection);
@@ -138,7 +138,7 @@ impl SnakeGame {
 
     pub(crate) fn update_mode_select_input(&mut self, ctx: &mut GameContext, selection: u8) {
         let input = MenuInput::read(ctx.input);
-        let mouse = mode_select_panel("", ctx.window_size).mouse_select(ctx.input);
+        let mouse = mode_select_panel("", ctx.window_size, ctx.touch.menu_scale()).mouse_select(ctx.input);
         let count = ChaosMode::ALL.len() as u8;
         let selection = mouse.hovered.unwrap_or(selection);
         let mut selection = input.navigate(selection, count);
