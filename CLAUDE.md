@@ -119,8 +119,8 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/bratdog/v12/` and editor
-  `/playground/snake/v8/`. The matching site content and bundles
+- Website release bundles use game `/games/bratdog/v13/` and editor
+  `/playground/snake/v9/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
