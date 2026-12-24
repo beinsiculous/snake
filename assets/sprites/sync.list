@@ -11,7 +11,7 @@
 # wall, and the title art. The quarantined `ai_` prefix stays on the copies: a paid build's
 # check_no_ai_assets.sh gate must still find them until Jesse's cleanup pass.
 #
-# deion_assets de1390b67865d60137c2d43c9ecc09f417f84371
+# deion_assets e1d0a0adacdd5c3427e2f713976e7a8f52eca5cb
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_splash_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_icon_64x64.png
