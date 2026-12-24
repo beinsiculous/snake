@@ -75,8 +75,8 @@ impl Direction {
     }
 }
 
-/// Which dog a snake is: player one's Frank, or player two's recoloured Frank. The
-/// choice picks the sheet, the draw depth and the death burst's colour.
+/// A dog's seat determines its depth and death burst. Both wear the same
+/// range of outfits, independently of which player owns the longer trail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Dog {
     Frank,
@@ -219,6 +219,7 @@ pub struct SnakeGame {
 
     /// Pause state + menu, driven from the `Playing` state.
     pub(crate) pause: PauseMenu,
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<SpriteSheet>>,
     /// The Settings menu the pause menu also carries, opened from the title screen.
     pub(crate) settings_menu: SettingsMenu,
 
@@ -246,7 +247,8 @@ impl Default for SnakeGame {
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),

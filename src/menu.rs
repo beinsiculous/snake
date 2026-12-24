@@ -12,6 +12,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerVersus,
     Achievements,
+    Players,
     Settings,
     Exit,
 }
@@ -23,18 +24,20 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerVersus,
     TitleItem::Achievements,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
 #[cfg(target_arch = "wasm32")]
 pub(crate) const TITLE_ITEMS: &[TitleItem] =
-    &[TitleItem::OnePlayer, TitleItem::TwoPlayerVersus, TitleItem::Settings, TitleItem::Exit];
+    &[TitleItem::OnePlayer, TitleItem::TwoPlayerVersus, TitleItem::Players, TitleItem::Settings, TitleItem::Exit];
 
 pub(crate) fn title_label(item: TitleItem) -> &'static str {
     match item {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerVersus => "2 Player Versus",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Players => "Players",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -111,6 +114,10 @@ impl SnakeGame {
                     self.state = GameState::ModeSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Players if local_confirm => {
+                    self.open_players(ctx, engine_core::players_menu::Entry::Title);
+                }
+                TitleItem::Players => {}
                 TitleItem::Settings if local_confirm => {
                     self.settings_menu.open();
                     // From this frame on, so the editor's own shortcuts never act behind it.

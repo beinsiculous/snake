@@ -9,6 +9,25 @@ impl SnakeGame {
     }
 
     pub(crate) fn draw_ui(&self, ctx: &mut GameContext) {
+        if let Some(players) = self.wardrobe.as_ref().filter(|players| players.is_open()) {
+            players.draw(ctx, crate::wardrobe::preview);
+        } else {
+            self.draw_current_screen(ctx);
+        }
+        #[cfg(not(feature = "editor"))]
+        {
+            use engine_core::players_menu::{route_page_tab, TabUse};
+            let controls = match self.state {
+                GameState::Playing | GameState::GameOver { .. } => {
+                    TabUse::Actions(&[PlayerId::P1, PlayerId::P2])
+                }
+                _ => TabUse::Menu,
+            };
+            route_page_tab(ctx, &self.settings_menu, &self.pause, controls);
+        }
+    }
+
+    fn draw_current_screen(&self, ctx: &mut GameContext) {
         match &self.state {
             GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
             GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
@@ -118,36 +137,6 @@ impl SnakeGame {
 
         if self.pause.is_active() {
             self.pause.draw_with_settings(ctx, &self.menu_style());
-        }
-    }
-
-    /// Top HUD: a single score + length in solo, both players' stats in versus.
-    fn draw_hud(&self, ctx: &mut GameContext) {
-        match self.mode {
-            GameMode::SinglePlayer => {
-                let (score, length) = self.snakes.first()
-                    .map(|s| (s.score, s.cells.len()))
-                    .unwrap_or((0, 0));
-                ctx.ui.label(&format!("SCORE {score}"), Vec2::new(40.0, 16.0));
-                ctx.ui.label(
-                    &format!("LENGTH {length}"),
-                    Vec2::new(ctx.window_size.x - 140.0, 16.0),
-                );
-            }
-            GameMode::TwoPlayerVersus => {
-                if let Some(s) = self.snakes.first() {
-                    ctx.ui.label(
-                        &format!("P1  {}  LEN {}", s.score, s.cells.len()),
-                        Vec2::new(40.0, 16.0),
-                    );
-                }
-                if let Some(s) = self.snakes.get(1) {
-                    ctx.ui.label(
-                        &format!("P2  {}  LEN {}", s.score, s.cells.len()),
-                        Vec2::new(ctx.window_size.x - 200.0, 16.0),
-                    );
-                }
-            }
         }
     }
 

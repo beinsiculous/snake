@@ -21,6 +21,7 @@ mod menu;
 mod music;
 #[cfg(test)]
 mod music_tests;
+mod player_labels;
 mod spawning;
 #[cfg(test)]
 mod settings_tests;
@@ -29,6 +30,7 @@ mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
 mod types;
+mod wardrobe;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -87,7 +89,8 @@ impl Game for SnakeGame {
         // Every sheet's path and cell is in `constants.rs`'s sheets block; each PNG and
         // its `.sheet.ron` sidecar is a synced copy under `assets/sprites/`.
         self.sheets.frank = load_sheet(ctx.assets, &FRANK);
-        self.sheets.frank_player_two = load_sheet(ctx.assets, &FRANK_PLAYER_TWO);
+        self.sheets.frank_player_two = self.sheets.frank.clone();
+        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets.frank));
         self.sheets.pretzel = load_sheet(ctx.assets, &PRETZEL);
         self.sheets.cheese_bite = load_sheet(ctx.assets, &CHEESE_BITE);
         self.sheets.bacon_bone = load_sheet(ctx.assets, &BACON_BONE);
@@ -106,9 +109,17 @@ impl Game for SnakeGame {
     }
 
     fn update(&mut self, ctx: &mut GameContext) {
+        self.fit_kitchen(ctx);
         self.frame_count = self.frame_count.wrapping_add(1);
         self.music.update(ctx);
 
+        if self.update_players(ctx) {
+            if self.pause.is_active() {
+                ctx.time_scale = self.pause.time_scale();
+            }
+            self.draw_ui(ctx);
+            return;
+        }
         match self.state.clone() {
             GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
             GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
