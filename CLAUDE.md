@@ -67,6 +67,16 @@ Shipped by the art revamp's batch 9 (`coordination/art-revamp/plan.md` at the wo
 
 Still open: **Frank's final name** (a working name, Jesse's to settle), and **the angry meatball** — the roaming hazard, a shared cross-game character, planned as the batch after the re-skin.
 
+## The party (2-8 dogs)
+
+`src/party/` is a mode of its own: `rules.rs` is the whole match with no engine in it, `view.rs` the picture, `mod.rs` the room, the input and the cues. The grid is a `Board` value (`src/board.rs`): `Board::CLASSIC` for one and two dogs, `Board::PARTY` finer in the same rectangle. The classic helpers without a board argument (`cell_to_world`, `place_food`, `resolve_versus_step`) are wrappers over the classic one.
+
+- **One rule resolves every tick**: `resolve_step` takes any number of dogs from the board as it stood, and `resolve_versus_step` is its two-dog case. No dog is moved before another is judged.
+- **Growth is known before the collisions**: on a step where every dog grows, a tail does not move away and is solid.
+- **Who holds a seat comes from the engine's `PartySeats`**, never from who is pressing something. A leaver goes out after the grace; an arrival waits for the next match.
+- Dogs are told apart by the colored ground under them and a numbered badge, because there is art for two.
+- **Only the host's machine moves the lobby and the result screen.** The classic modes and the title hear the first two seats (`CLASSIC_SEATS`). No achievement or score comes from a party.
+
 ## Music (Snack Attack, 2026-11)
 
 Bratdog plays the original *Snack Attack*: 32 bars of A-minor chip-funk, 132 BPM,

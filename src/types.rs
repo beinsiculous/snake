@@ -12,6 +12,8 @@ pub(crate) enum GameState {
     Achievements,
     Playing,
     GameOver { result: GameResult },
+    /// The party, from its first step to its result.
+    Party,
 }
 
 /// How many snakes share the grid and where their input comes from.
@@ -21,6 +23,8 @@ pub(crate) enum GameMode {
     SinglePlayer,
     /// Two snakes on one grid; first death ends the round.
     TwoPlayerVersus,
+    /// Two to eight dogs, one to a seat; the last one running wins.
+    Party,
 }
 
 /// What killed a snake — the game-over overlay names the culprit.
@@ -148,6 +152,8 @@ pub(crate) struct Collect {
 /// Every loaded sheet, plus the white texture the particles use.
 pub(crate) struct Sheets {
     pub(crate) white: u32,
+    /// A 1x1 texture of each seat's color, for the ground under a party's dogs.
+    pub(crate) seat_colors: [u32; MAX_PARTY_SEATS],
     pub(crate) frank: SpriteSheet,
     pub(crate) frank_player_two: SpriteSheet,
     pub(crate) pretzel: SpriteSheet,
@@ -178,6 +184,7 @@ impl Default for Sheets {
     fn default() -> Self {
         Self {
             white: 0,
+            seat_colors: [0; MAX_PARTY_SEATS],
             frank: SpriteSheet::placeholder(),
             frank_player_two: SpriteSheet::placeholder(),
             pretzel: SpriteSheet::placeholder(),
@@ -227,6 +234,8 @@ pub struct SnakeGame {
 
     /// The song, its bindings and the beat pulse.
     pub(crate) music: crate::music::Music,
+    /// Who is in the party, and its match while one is on.
+    pub(crate) party: crate::party::PartyMode,
 }
 
 impl Default for SnakeGame {
@@ -250,6 +259,7 @@ impl Default for SnakeGame {
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),
+            party: crate::party::PartyMode::default(),
         }
     }
 }

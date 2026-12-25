@@ -12,6 +12,7 @@ pub(crate) use rules::*;
 use engine_core::prelude::*;
 use glam::IVec2;
 
+use crate::board::Board;
 use crate::body::retile_dog;
 use crate::constants::*;
 use crate::effects;
@@ -39,28 +40,8 @@ impl SnakeGame {
             self.debug_colliders = !self.debug_colliders;
         }
 
-        // Pause gate: while paused the whole match is frozen — no tick, no
-        // input, no timers, no wag; the engine holds the backdrop still, and the
-        // overlay is drawn in the UI pass.
-        if self.state == GameState::Playing {
-            let action = self.pause.update_with_settings(ctx);
-            ctx.time_scale = self.pause.time_scale();
-            match action {
-                PauseAction::Restart => { self.start_game(ctx); return; }
-                PauseAction::QuitToTitle => { self.reset_to_title(ctx.world); return; }
-                PauseAction::ExitGame => { ctx.request_exit(); return; }
-                // Skip the rest of the frame so the resuming keypress can't
-                // leak into gameplay; the world unfreezes next frame.
-                PauseAction::Resumed => {
-                    self.music.follow_pause(ctx, false);
-                    return;
-                }
-                PauseAction::Idle => {}
-            }
-            self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
-            if self.pause.is_active() {
-                return;
-            }
+        if self.state == GameState::Playing && self.pause_holds(ctx) {
+            return;
         }
 
         // The clock runs through game over too: a dead dog's hurt plays out behind the
@@ -103,12 +84,34 @@ impl SnakeGame {
         }
     }
 
+    /// The pause gate: whether the rest of this frame belongs to the pause menu. While it is up the
+    /// whole match is frozen — no tick, no input, no timers, no wag; the engine holds the backdrop
+    /// still, and the overlay is drawn in the UI pass.
+    pub(crate) fn pause_holds(&mut self, ctx: &mut GameContext) -> bool {
+        let action = self.pause.update_with_settings(ctx);
+        ctx.time_scale = self.pause.time_scale();
+        match action {
+            PauseAction::Restart => { self.start_game(ctx); return true; }
+            PauseAction::QuitToTitle => { self.reset_to_title(ctx.world); return true; }
+            PauseAction::ExitGame => { ctx.request_exit(); return true; }
+            // Skip the rest of the frame so the resuming keypress can't
+            // leak into gameplay; the world unfreezes next frame.
+            PauseAction::Resumed => {
+                self.music.follow_pause(ctx, false);
+                return true;
+            }
+            PauseAction::Idle => {}
+        }
+        self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
+        self.pause.is_active()
+    }
+
     /// Rewrite every dog's body map from its cells and the play clock.
     pub(crate) fn retile_dogs(&self, world: &mut World) {
         for snake in &self.snakes {
             let sheet = self.sheets.dog(snake.dog);
             if let Some(map) = world.get_mut::<Tilemap>(snake.map) {
-                retile_dog(map, sheet, &snake.cells, self.play_time, snake.death_time);
+                retile_dog(Board::CLASSIC, map, sheet, &snake.cells, self.play_time, snake.death_time);
             }
         }
     }
@@ -139,6 +142,8 @@ impl SnakeGame {
                 self.buffer_for_snake(ctx, ctx.players, 0, &[PlayerId::P1]);
                 self.buffer_for_snake(ctx, ctx.players, 1, &[PlayerId::P2]);
             }
+            // A party's dogs are its own, read by seat.
+            GameMode::Party => {}
         }
     }
 
@@ -171,6 +176,7 @@ impl SnakeGame {
         match self.mode {
             GameMode::SinglePlayer => self.advance_single(ctx),
             GameMode::TwoPlayerVersus => self.advance_versus(ctx),
+            GameMode::Party => {}
         }
     }
 
@@ -285,7 +291,7 @@ impl SnakeGame {
                 return; // board full — the player has effectively won Snake
             };
             let snack = snack_for(seed);
-            let entity = spawning::spawn_snack(world, self.sheets.snack(snack), snack, cell);
+            let entity = spawning::spawn_snack(world, Board::CLASSIC, self.sheets.snack(snack), snack, cell);
             self.foods.push(Food { cell, snack, entity });
         }
     }
@@ -295,9 +301,9 @@ impl SnakeGame {
     fn handle_state_input(&mut self, ctx: &mut GameContext) {
         // Playing's Menu edge is consumed by the pause gate, not here.
         if let GameState::GameOver { .. } = &self.state {
-            if ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input) {
+            if ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_first(CLASSIC_SEATS, GameAction::Action1, ctx.input) {
                 self.start_game(ctx);
-            } else if ctx.players.just_activated_any(GameAction::Menu, ctx.input) {
+            } else if ctx.players.just_activated_first(CLASSIC_SEATS, GameAction::Menu, ctx.input) {
                 self.reset_to_title(ctx.world);
             }
         }
@@ -307,6 +313,10 @@ impl SnakeGame {
     /// and begin play. Called from mode select and game-over restart.
     pub(crate) fn start_game(&mut self, ctx: &mut GameContext) {
         self.destroy_snakes_and_food(ctx.world);
+        if self.mode == GameMode::Party {
+            self.start_party(ctx);
+            return;
+        }
         self.tick_timer = tick_interval(self.chaos_mode, 0);
         self.play_time = 0.0;
 
@@ -323,6 +333,7 @@ impl SnakeGame {
                 let s1 = self.build_snake(ctx.world, h1, d1, Dog::PlayerTwo);
                 self.snakes = vec![s0, s1];
             }
+            GameMode::Party => {}
         }
         self.spawn_missing_food(ctx.world);
 
@@ -331,14 +342,20 @@ impl SnakeGame {
         self.state = GameState::Playing;
         self.music.restart(ctx);
         ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Frank", "#3DFA7E"));
+        for cue in watching_cues(CLASSIC_SEATS) {
+            ctx.emit_room_cue(&cue);
+        }
         if self.mode == GameMode::TwoPlayerVersus {
             ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Bratdog 2", "#F5C451"));
+        } else {
+            // Both players' controls steer the one, so a guest in the second seat plays it too.
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Frank", "#F5C451"));
         }
     }
 
     /// Build a snake: its starting cells and its body map.
     fn build_snake(&self, world: &mut World, head: IVec2, direction: Direction, dog: Dog) -> SnakeState {
-        let map = spawning::spawn_dog_map(world, self.sheets.dog(dog), dog);
+        let map = spawning::spawn_dog_map(world, Board::CLASSIC, self.sheets.dog(dog), dog);
         let mut snake = SnakeState::new(dog, map);
         snake.direction = direction;
         snake.cells.extend(starting_body(head, direction, START_LENGTH));
@@ -383,6 +400,7 @@ impl SnakeGame {
 
     pub(crate) fn reset_to_title(&mut self, world: &mut World) {
         self.destroy_snakes_and_food(world);
+        self.leave_party(world);
         self.apply_theme(world);
         self.state = GameState::TitleScreen { selection: 0 };
     }

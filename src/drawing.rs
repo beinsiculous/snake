@@ -4,7 +4,7 @@ use crate::menu::{achievements_panel, mode_hint, mode_select_panel, title_label,
 use crate::types::*;
 
 impl SnakeGame {
-    fn menu_style(&self) -> MenuStyle {
+    pub(crate) fn menu_style(&self) -> MenuStyle {
         MenuStyle::from_theme(&ChaosTheme::for_mode(self.chaos_mode))
     }
 
@@ -13,6 +13,7 @@ impl SnakeGame {
             GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
             GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
             GameState::Achievements => self.draw_achievements(ctx),
+            GameState::Party => self.draw_party(ctx),
             _ => self.draw_gameplay(ctx),
         }
     }
@@ -34,7 +35,7 @@ impl SnakeGame {
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size, ctx.touch.menu_scale());
+        let panel = mode_select_panel("SELECT CHAOS MODE", self.mode_menu_window(ctx), ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &mode) in ChaosMode::ALL.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -46,6 +47,9 @@ impl SnakeGame {
             mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()]),
             &style,
         );
+        if self.mode == GameMode::Party {
+            self.draw_party_lobby(ctx);
+        }
     }
 
     fn draw_achievements(&self, ctx: &mut GameContext) {
@@ -134,7 +138,7 @@ impl SnakeGame {
                     Vec2::new(ctx.window_size.x - 140.0, 16.0),
                 );
             }
-            GameMode::TwoPlayerVersus => {
+            GameMode::TwoPlayerVersus | GameMode::Party => {
                 if let Some(s) = self.snakes.first() {
                     ctx.ui.label(
                         &format!("P1  {}  LEN {}", s.score, s.cells.len()),
@@ -168,7 +172,7 @@ impl SnakeGame {
                     .unwrap_or((0, 0));
                 format!("Final score: {score}  -  length {length}")
             }
-            GameMode::TwoPlayerVersus => {
+            GameMode::TwoPlayerVersus | GameMode::Party => {
                 let p1 = self.snakes.first().map(|s| s.score).unwrap_or(0);
                 let p2 = self.snakes.get(1).map(|s| s.score).unwrap_or(0);
                 format!("P1 {p1}    -    P2 {p2}")

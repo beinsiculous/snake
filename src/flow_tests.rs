@@ -7,7 +7,7 @@ use engine_core::test_support::{DrawCommand, GameHarness, InputEvent};
 use glam::IVec2;
 
 use crate::constants::*;
-use crate::gameplay::{hurt_clip, piece_for, Snack};
+use crate::gameplay::{hurt_clip, Snack};
 use crate::spawning::{ring_clip, RING_COLS, RING_ROWS};
 use crate::test_support::*;
 use crate::types::*;

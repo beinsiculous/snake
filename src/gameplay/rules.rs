@@ -10,7 +10,7 @@ use engine_core::prelude::*;
 use glam::IVec2;
 
 use crate::constants::*;
-use crate::spawning::in_bounds;
+use crate::board::Board;
 use crate::types::{DeathCause, Direction, GameResult};
 
 /// What one single-player grid step did. The caller turns this into
@@ -76,72 +76,74 @@ pub(crate) fn step_snake(
     }
 }
 
-/// The cell a head moves into, or `None` when it leaves the field and walls
+/// The cell a head moves into on the classic board, or `None` when it leaves the field and walls
 /// don't wrap.
 fn step_head(cells: &VecDeque<IVec2>, direction: Direction, wrap: bool) -> Option<IVec2> {
-    let head = *cells.front().expect("snake always has a head");
-    let mut new_head = head + direction.delta();
-    if wrap {
-        new_head.x = new_head.x.rem_euclid(GRID_COLS);
-        new_head.y = new_head.y.rem_euclid(GRID_ROWS);
-        Some(new_head)
-    } else if in_bounds(new_head) {
-        Some(new_head)
-    } else {
-        None
-    }
+    Board::CLASSIC.step(*cells.front().expect("snake always has a head"), direction, wrap)
 }
 
 /// True if `cell` is a live body cell of a snake this tick. A snake that is
-/// not eating vacates its tail, so that cell is excluded.
-fn occupies(cells: &VecDeque<IVec2>, eating: bool, cell: IVec2) -> bool {
-    let body_len = if eating { cells.len() } else { cells.len() - 1 };
+/// not growing vacates its tail, so that cell is excluded.
+fn occupies(cells: &VecDeque<IVec2>, growing: bool, cell: IVec2) -> bool {
+    let body_len = if growing { cells.len() } else { cells.len() - 1 };
     cells.iter().take(body_len).any(|&c| c == cell)
 }
 
-/// Resolve one versus tick for both snakes from their pre-step state. A head
-/// dies if it leaves the field (walls don't wrap), both heads target the same
-/// cell (head-on), or it lands on any live body cell of either snake — each
-/// body excluding that snake's vacating tail when it isn't eating. No state is
-/// mutated: the caller advances only the survivors.
+/// One snake as a tick finds it.
+pub(crate) struct Mover<'a> {
+    pub(crate) cells: &'a VecDeque<IVec2>,
+    pub(crate) direction: Direction,
+    /// Whether it keeps its tail this tick without eating.
+    pub(crate) grows: bool,
+}
+
+/// Resolve one tick for any number of snakes from their pre-step state. A head
+/// dies if it leaves the field (walls don't wrap), another head targets the same
+/// cell (head-on), or it lands on any live body cell of any snake — each
+/// body excluding that snake's vacating tail when it isn't growing. No state is
+/// mutated, so no snake is resolved before another: the caller advances only the survivors.
+pub(crate) fn resolve_step(board: Board, movers: &[Mover], foods: &[IVec2], wrap: bool) -> Vec<VersusStep> {
+    let heads: Vec<Option<IVec2>> = movers
+        .iter()
+        .map(|mover| board.step(*mover.cells.front().expect("snake always has a head"), mover.direction, wrap))
+        .collect();
+    let eating: Vec<bool> = heads.iter().map(|head| head.is_some_and(|cell| foods.contains(&cell))).collect();
+    let is_body = |index: usize, cell: IVec2| occupies(movers[index].cells, eating[index] || movers[index].grows, cell);
+
+    (0..movers.len())
+        .map(|index| {
+            let others = || (0..movers.len()).filter(move |&other| other != index);
+            let Some(head) = heads[index] else {
+                return VersusStep::Died(DeathCause::Wall);
+            };
+            // Heads into the same cell meet mid-air, and all of them die.
+            if others().any(|other| heads[other] == Some(head)) {
+                VersusStep::Died(DeathCause::HeadOn)
+            } else if is_body(index, head) {
+                VersusStep::Died(DeathCause::SelfBite)
+            } else if others().any(|other| is_body(other, head)) {
+                // Covers the swap case too: each old head is still a body cell of
+                // its snake, so passing through each other is fatal.
+                VersusStep::Died(DeathCause::OtherSnake)
+            } else if eating[index] {
+                VersusStep::Ate(head)
+            } else {
+                VersusStep::Moved(head)
+            }
+        })
+        .collect()
+}
+
+/// [`resolve_step`] for the two snakes of a versus round, on the classic board.
 pub(crate) fn resolve_versus_step(
     cells: [&VecDeque<IVec2>; 2],
     directions: [Direction; 2],
     foods: &[IVec2],
     wrap: bool,
 ) -> [VersusStep; 2] {
-    let heads = [
-        step_head(cells[0], directions[0], wrap),
-        step_head(cells[1], directions[1], wrap),
-    ];
-    let eating = [
-        heads[0].is_some_and(|h| foods.contains(&h)),
-        heads[1].is_some_and(|h| foods.contains(&h)),
-    ];
-
-    let mut result = [VersusStep::Moved(IVec2::ZERO); 2];
-    for i in 0..2 {
-        let j = 1 - i;
-        let Some(head) = heads[i] else {
-            result[i] = VersusStep::Died(DeathCause::Wall);
-            continue;
-        };
-        // Both heads into the same cell: they meet mid-air, both die.
-        if heads[j] == Some(head) {
-            result[i] = VersusStep::Died(DeathCause::HeadOn);
-        } else if occupies(cells[i], eating[i], head) {
-            result[i] = VersusStep::Died(DeathCause::SelfBite);
-        } else if occupies(cells[j], eating[j], head) {
-            // Covers the swap case too: each old head is still a body cell of
-            // the other snake, so passing through each other is fatal.
-            result[i] = VersusStep::Died(DeathCause::OtherSnake);
-        } else if eating[i] {
-            result[i] = VersusStep::Ate(head);
-        } else {
-            result[i] = VersusStep::Moved(head);
-        }
-    }
-    result
+    let movers = [0, 1].map(|index| Mover { cells: cells[index], direction: directions[index], grows: false });
+    let steps = resolve_step(Board::CLASSIC, &movers, foods, wrap);
+    [steps[0], steps[1]]
 }
 
 /// Round outcome from a resolved versus tick: `None` while both snakes live,
@@ -182,16 +184,9 @@ pub(crate) fn starting_body(head: IVec2, direction: Direction, length: usize) ->
         .collect()
 }
 
-/// Deterministic food placement: hash the seed to a starting cell, then
-/// linear-probe forward to the first free cell. Returns `None` only when the
-/// board is completely occupied.
+/// [`Board::place_food`] on the classic board.
 pub(crate) fn place_food(occupied: &[IVec2], seed: u32) -> Option<IVec2> {
-    let total = (GRID_COLS * GRID_ROWS) as u32;
-    let start = hash_u32(seed) % total;
-    (0..total).map(|i| (start + i) % total).find_map(|idx| {
-        let cell = IVec2::new((idx % GRID_COLS as u32) as i32, (idx / GRID_COLS as u32) as i32);
-        (!occupied.contains(&cell)).then_some(cell)
-    })
+    Board::CLASSIC.place_food(occupied, seed)
 }
 
 /// Seconds per grid step. Insane-family modes start faster and accelerate
@@ -281,33 +276,12 @@ pub(crate) fn hurt_clip(facing: Direction) -> &'static str {
     }
 }
 
-/// The direction of one grid step from `from` to `to`, the short way round: a step
-/// across a wrap seam — column 23 to column 0 — is one cell, not twenty-three, so a
-/// body that wraps still draws its connectors toward the edge it left by. `None` for
-/// two cells that are not neighbours.
-pub(crate) fn step_direction(from: IVec2, to: IVec2) -> Option<Direction> {
-    let mut delta = to - from;
-    if delta.x.abs() == GRID_COLS - 1 {
-        delta.x = -delta.x.signum();
-    }
-    if delta.y.abs() == GRID_ROWS - 1 {
-        delta.y = -delta.y.signum();
-    }
-    match (delta.x, delta.y) {
-        (1, 0) => Some(Direction::Right),
-        (-1, 0) => Some(Direction::Left),
-        (0, 1) => Some(Direction::Up),
-        (0, -1) => Some(Direction::Down),
-        _ => None,
-    }
-}
-
 /// The piece `cell` shows, from its neighbours along the body: the one toward the head
 /// (`None` for the head itself) and the one toward the tail (`None` for the tail). `None`
 /// for a dog of one cell or for neighbours that do not touch `cell`.
-pub(crate) fn piece_for(toward_head: Option<IVec2>, cell: IVec2, toward_tail: Option<IVec2>) -> Option<Piece> {
-    let headward = toward_head.map(|neighbour| step_direction(cell, neighbour));
-    let tailward = toward_tail.map(|neighbour| step_direction(cell, neighbour));
+pub(crate) fn piece_on(board: Board, toward_head: Option<IVec2>, cell: IVec2, toward_tail: Option<IVec2>) -> Option<Piece> {
+    let headward = toward_head.map(|neighbour| board.step_direction(cell, neighbour));
+    let tailward = toward_tail.map(|neighbour| board.step_direction(cell, neighbour));
     match (headward, tailward) {
         (None, Some(Some(neck))) => Some(Piece::Head(neck.opposite())),
         (Some(Some(body)), None) => Some(Piece::Tail(body.opposite())),

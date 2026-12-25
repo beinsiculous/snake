@@ -13,11 +13,25 @@ use engine_core::prelude::*;
 use engine_core::test_support::GameHarness;
 use glam::IVec2;
 
-use crate::gameplay::Snack;
+use crate::board::Board;
+use crate::gameplay::{piece_on, Piece, Snack};
 use crate::spawning::spawn_snack;
 use crate::types::*;
 
 pub(crate) const FRAME: f32 = 1.0 / 60.0;
+
+/// The classic board's own answers, by the names the one- and two-dog tests ask them by.
+pub(crate) fn in_bounds(cell: IVec2) -> bool {
+    Board::CLASSIC.contains(cell)
+}
+
+pub(crate) fn step_direction(from: IVec2, to: IVec2) -> Option<Direction> {
+    Board::CLASSIC.step_direction(from, to)
+}
+
+pub(crate) fn piece_for(toward_head: Option<IVec2>, cell: IVec2, toward_tail: Option<IVec2>) -> Option<Piece> {
+    piece_on(Board::CLASSIC, toward_head, cell, toward_tail)
+}
 
 /// The synced art's directory, anchored to the crate so the working directory never
 /// matters.
@@ -72,7 +86,7 @@ pub(crate) fn place_dog(harness: &mut GameHarness<SnakeGame>, index: usize, cell
 /// Put a snack on `at`, in front of the dog.
 pub(crate) fn lay_snack(harness: &mut GameHarness<SnakeGame>, at: IVec2, snack: Snack) {
     harness.context(|game, ctx| {
-        let entity = spawn_snack(ctx.world, game.sheets.snack(snack), snack, at);
+        let entity = spawn_snack(ctx.world, Board::CLASSIC, game.sheets.snack(snack), snack, at);
         game.foods.push(Food { cell: at, snack, entity });
     });
 }
@@ -117,7 +131,7 @@ pub(crate) fn step_one_tick(harness: &mut GameHarness<SnakeGame>) -> usize {
 /// The tile a dog's map holds at grid cell `cell`.
 pub(crate) fn dog_tile(harness: &GameHarness<SnakeGame>, index: usize, cell: IVec2) -> u32 {
     let map = harness.world().get::<Tilemap>(harness.game().snakes[index].map).expect("a dog has a map");
-    map.tiles[(crate::spawning::map_row(cell.y) * map.width + cell.x as u32) as usize]
+    map.tiles[Board::CLASSIC.tile_slot(cell)]
 }
 
 /// The tile value a clip shows `elapsed` seconds in, from the loaded sheet.

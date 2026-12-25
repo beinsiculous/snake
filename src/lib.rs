@@ -8,6 +8,7 @@
 //! window, `web_entry.rs` for the browser's editor bundle.
 
 mod achievements;
+mod board;
 mod body;
 mod constants;
 mod drawing;
@@ -21,6 +22,7 @@ mod menu;
 mod music;
 #[cfg(test)]
 mod music_tests;
+mod party;
 mod spawning;
 #[cfg(test)]
 mod settings_tests;
@@ -106,6 +108,11 @@ impl Game for SnakeGame {
 
         let tex = ctx.assets.create_solid_color(1, 1, [255, 255, 255, 255]).unwrap();
         self.sheets.white = tex.id;
+        self.sheets.seat_colors = std::array::from_fn(|seat| {
+            let color = seat_color(PlayerId(seat as u8));
+            let channels = [color.r, color.g, color.b, 1.0].map(|channel| (channel * 255.0).round() as u8);
+            ctx.assets.create_solid_color(1, 1, channels).unwrap().id
+        });
         self.title_art = TitleArt::load(ctx.assets, TITLE_ART);
 
         // Every sheet's path and cell is in `constants.rs`'s sheets block; each PNG and
@@ -137,6 +144,7 @@ impl Game for SnakeGame {
             GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
             GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
             GameState::Achievements => self.update_achievements_input(ctx),
+            GameState::Party => self.update_party(ctx),
             _ => self.update_gameplay(ctx),
         }
 
