@@ -2,27 +2,48 @@
   "name": "skip_bass",
   "sample_rate": 32000,
   "seed": 9300,
-  "gain": 0.3,
+  "gain": 0.28,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
-  "oscillators": [
-    {
-      "waveform": "square",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 1.0
-    }
-  ],
   "envelope": {
     "attack_seconds": 0.002,
     "decay_seconds": 0.16,
-    "sustain_level": 0.0,
+    "sustain_level": 0.08,
     "release_seconds": 0.05
   },
+  "oscillator_mode": "sync",
+  "oscillators": [
+    {
+      "waveform": "pulse30",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.92,
+      "detune_cents": 0.0
+    }
+  ],
+  "sync": {
+    "ratio": 1.4,
+    "modulation_octaves": true,
+    "dc_block_hz": 12.0
+  },
   "filter": {
-    "cutoff_hz": 650.0,
+    "mode": "low_pass",
+    "cutoff_hz": 1100.0,
     "envelope_amount": 1.8,
-    "resonance": 0.16,
-    "stages": 2
+    "resonance": 0.48,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.8
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.15,
+    "sustain_level": 0.1,
+    "release_seconds": 0.05
+  },
+  "waveshaper": {
+    "drive": 1.8,
+    "contour": 0.0,
+    "level": 0.64
   }
 }

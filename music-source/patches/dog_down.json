@@ -2,27 +2,59 @@
   "name": "dog_down",
   "sample_rate": 32000,
   "seed": 9309,
-  "gain": 1.0,
+  "gain": 0.78,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.26,
+    "sustain_level": 0.08,
+    "release_seconds": 0.05
+  },
+  "oscillator_mode": "ring",
   "oscillators": [
     {
       "waveform": "saw",
       "start_frequency_hz": 220.0,
       "end_frequency_hz": 220.0,
-      "amplitude": 1.0
+      "amplitude": 0.86,
+      "detune_cents": 0.0
+    },
+    {
+      "waveform": "square_triangle",
+      "start_frequency_hz": 220.0,
+      "end_frequency_hz": 220.0,
+      "amplitude": 0.76,
+      "detune_cents": 700.0
     }
   ],
-  "envelope": {
-    "attack_seconds": 0.002,
-    "decay_seconds": 0.28,
-    "sustain_level": 0.0,
-    "release_seconds": 0.05
-  },
   "filter": {
-    "cutoff_hz": 800.0,
-    "envelope_amount": 1.8,
-    "resonance": 0.16,
-    "stages": 2
+    "mode": "low_pass",
+    "cutoff_hz": 1200.0,
+    "envelope_amount": 1.6,
+    "resonance": 0.4,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.6
+  },
+  "aux_envelope": {
+    "envelope": {
+      "attack_seconds": 0.008,
+      "decay_seconds": 0.25,
+      "sustain_level": 0.0,
+      "release_seconds": 0.05
+    },
+    "pitch_depth_cents": -480.0
+  },
+  "lfo": {
+    "rate_hz": 8.5,
+    "destination": "pitch",
+    "waveform": "sine",
+    "depth_cents": 65.0
+  },
+  "waveshaper": {
+    "drive": 1.8,
+    "contour": 0.0,
+    "level": 0.7
   }
 }

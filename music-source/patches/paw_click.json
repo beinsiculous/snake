@@ -2,21 +2,53 @@
   "name": "paw_click",
   "sample_rate": 32000,
   "seed": 9308,
-  "gain": 0.22,
+  "gain": 0.6,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
-  "oscillators": [
-    {
-      "waveform": "sine",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 1.0
-    }
-  ],
   "envelope": {
-    "attack_seconds": 0.002,
+    "attack_seconds": 0.001,
     "decay_seconds": 0.028,
     "sustain_level": 0.0,
     "release_seconds": 0.05
+  },
+  "oscillator_mode": "ring2",
+  "oscillators": [
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.88,
+      "detune_cents": 0.0
+    },
+    {
+      "waveform": "sine3",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.68,
+      "detune_cents": 700.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 2200.0,
+    "envelope_amount": 1.1,
+    "resonance": 0.22,
+    "stages": 2,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.5
+  },
+  "aux_envelope": {
+    "envelope": {
+      "attack_seconds": 0.001,
+      "decay_seconds": 0.025,
+      "sustain_level": 0.0,
+      "release_seconds": 0.04
+    },
+    "pitch_depth_cents": -300.0
+  },
+  "waveshaper": {
+    "drive": 1.8,
+    "contour": 0.0,
+    "level": 0.8
   }
 }
