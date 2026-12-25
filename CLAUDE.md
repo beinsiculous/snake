@@ -136,7 +136,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Build the playable game for `/games/bratdog/v15/`. The local editor
+- Build the playable game for `/games/bratdog/v16/`. The local editor
   uses `/playground/snake/v10/` for its changed asset set. Studio keeps
   the published v9 editor and its original assets together until a separate
   editor rollout. Keep the previous playable version for rollback. The checks in
