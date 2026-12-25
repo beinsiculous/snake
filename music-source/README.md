@@ -10,14 +10,19 @@ hook phrases per four bars, and 25–32 reprise with fills. Tempo 132 BPM, 4/4,
 so every cue/backing pair avoids semitones and tritones across all sections.
 
 `snack_attack.evil` is editable in MIDI Evil. **Regenerating with compose.py replaces
-hand-edited project and patch sources.** Ten original patches live in `patches/`:
-skipping filtered-square bass, spring triangle lead, clipped saw chords, swept kick,
-noise snare, high-passed hat, square snack, glassier triangle snack, rounded paw click
-and low filtered-saw death. `render.json` records seed base 9300 (index added),
-32000 Hz, velocity 127, master gain 0.8 and 720-tick render gates. `bank.json` has
-exact-key zones, no transposition or loop points, 50 ms release and 0.35 s maximum
-note budget. Longest composed gate is 360 ticks (~0.341 s); rendered notes last
-~0.732 s. No sample is truncated to fit the bank.
+hand-edited project and patch sources.** Seven original synth patches live in `patches/`
+(plus built-in `chiptune` drum-kit instruments for kick, snare, and hat): hard-sync
+`skip_bass` (`pulse30` with waveshaper), single-slave hard-sync `spring_chip` lead,
+detuned `pulse30`/`saw_soft` `crumb_chord`, `chiptune` `BD 8b` / `Snare 8b` / `HH-CL 8b`,
+hard-sync `golden_bite`, `Ring2` (`Sine3` x `SquareTriangle`) `silver_bite` with drive,
+crisp `Ring2` `paw_click`, and `Ring` `dog_down` wipeout. `render.json` records seed
+base 9300 (index added), 32000 Hz, velocity 127, master gain 0.8 and 720-tick render
+gates. `bank.json` has exact-key zones, no transposition or loop points; pitched zones
+use 50 ms release and 0.35 s maximum note budget (longest composed gate is 360 ticks,
+~0.341 s; rendered pitched notes last ~0.732 s), while percussion zones match each
+pad's natural length (`0.08/0.05`, `0.07/0.11`, `0.04/0.05`). No sample is truncated
+to fit the bank. Final bank size: `1,492,238` bytes (`ai_bratdog.sf2`, `< 4 MiB`),
+`9,336` bytes (`ai_bratdog.mid`).
 
 Existing identifiers/parts/actions remain intact: snacks share `romp` on programs
 21/71; turn walks `paws` on 115; death walks `dirge` on 57; menu walks `jam` on 21.

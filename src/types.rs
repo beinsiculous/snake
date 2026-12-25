@@ -79,8 +79,8 @@ impl Direction {
     }
 }
 
-/// Which dog a snake is: player one's Frank, or player two's recoloured Frank. The
-/// choice picks the sheet, the draw depth and the death burst's colour.
+/// A dog's seat determines its depth and death burst. Both wear the same
+/// range of outfits, independently of which player owns the longer trail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Dog {
     Frank,
@@ -156,6 +156,8 @@ pub(crate) struct Sheets {
     pub(crate) seat_colors: [u32; MAX_PARTY_SEATS],
     pub(crate) frank: SpriteSheet,
     pub(crate) frank_player_two: SpriteSheet,
+    /// The two dogs as drawn, whatever the players wear: a party's.
+    pub(crate) plain_dogs: [SpriteSheet; 2],
     pub(crate) pretzel: SpriteSheet,
     pub(crate) cheese_bite: SpriteSheet,
     pub(crate) bacon_bone: SpriteSheet,
@@ -168,6 +170,14 @@ impl Sheets {
         match dog {
             Dog::Frank => &self.frank,
             Dog::PlayerTwo => &self.frank_player_two,
+        }
+    }
+
+    /// The dog as drawn, in no player's outfit.
+    pub(crate) fn plain_dog(&self, dog: Dog) -> &SpriteSheet {
+        match dog {
+            Dog::Frank => &self.plain_dogs[0],
+            Dog::PlayerTwo => &self.plain_dogs[1],
         }
     }
 
@@ -187,6 +197,7 @@ impl Default for Sheets {
             seat_colors: [0; MAX_PARTY_SEATS],
             frank: SpriteSheet::placeholder(),
             frank_player_two: SpriteSheet::placeholder(),
+            plain_dogs: std::array::from_fn(|_| SpriteSheet::placeholder()),
             pretzel: SpriteSheet::placeholder(),
             cheese_bite: SpriteSheet::placeholder(),
             bacon_bone: SpriteSheet::placeholder(),
@@ -226,6 +237,7 @@ pub struct SnakeGame {
 
     /// Pause state + menu, driven from the `Playing` state.
     pub(crate) pause: PauseMenu,
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<SpriteSheet>>,
     /// The Settings menu the pause menu also carries, opened from the title screen.
     pub(crate) settings_menu: SettingsMenu,
 
@@ -255,7 +267,8 @@ impl Default for SnakeGame {
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),

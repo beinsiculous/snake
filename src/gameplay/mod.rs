@@ -88,7 +88,11 @@ impl SnakeGame {
     /// whole match is frozen — no tick, no input, no timers, no wag; the engine holds the backdrop
     /// still, and the overlay is drawn in the UI pass.
     pub(crate) fn pause_holds(&mut self, ctx: &mut GameContext) -> bool {
+        self.pause.offer_players(self.state != GameState::Party);
         let action = self.pause.update_with_settings(ctx);
+        if self.pause.take_players_request() {
+            self.open_players(ctx, engine_core::players_menu::Entry::Pause(self.human_seats()));
+        }
         ctx.time_scale = self.pause.time_scale();
         match action {
             PauseAction::Restart => { self.start_game(ctx); return true; }

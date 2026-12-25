@@ -52,15 +52,15 @@ const fn whole_cell(cell: Vec2) -> (Vec2, Vec2) {
     (Vec2::ZERO, cell)
 }
 
-/// Frank, player one: the overhead pieces a body is laid from, cell by cell.
+/// The starting grilled coat defines the grid shared by both dogs.
 pub(crate) const FRANK: SheetSpec = SheetSpec {
-    path: "sprites/ai_frank.png",
+    path: "sprites/ai_frank_grill.png",
     cell: DOG_CELL,
     bounds: whole_cell(DOG_CELL),
 };
-/// Player two: Frank recoloured, every cell's outline identical to his.
+/// The second coat can be worn by either seat.
 pub(crate) const FRANK_PLAYER_TWO: SheetSpec = SheetSpec {
-    path: "sprites/ai_frank_player_two.png",
+    path: "sprites/ai_frank_smoked.png",
     cell: DOG_CELL,
     bounds: whole_cell(DOG_CELL),
 };
@@ -139,7 +139,7 @@ pub(crate) fn snack_art(snack: Snack) -> Art {
 }
 
 // --- Look ---
-/// Each dog's death burst: the core of its sausage.
+/// Death bursts keep their original seat colors even when both dogs dress alike.
 pub(crate) const FRANK_BURST_COLOR: Vec4 = rgb(0xD33F4C);
 pub(crate) const FRANK_PLAYER_TWO_BURST_COLOR: Vec4 = rgb(0x59322B);
 /// Each snack's eat burst: the colour of its body.

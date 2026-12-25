@@ -167,3 +167,42 @@ fn an_arriving_phone_is_told_its_dog_its_wait_or_the_result() {
     assert!(role(&party, 1).contains("You win!"));
     assert!(role(&party, 4).contains("Player 2 wins"));
 }
+
+/// The outfits are for the one- and two-player modes: the pause menu has no row for them here, so
+/// its second row is Settings.
+#[test]
+fn a_pause_offers_no_outfits_and_everyone_keeps_the_plain_art() {
+    let mut harness = in_a_match(&[1, 2]);
+    let dogs = harness.game().party.playing.as_ref().expect("a match is on").cast.dogs.clone();
+    let plain = harness.game().sheets.plain_dogs.each_ref().map(|sheet| sheet.texture.id);
+    assert_ne!(plain[0], plain[1]);
+    let worn: Vec<u32> = dogs.iter().map(|dog| harness.world().get::<Tilemap>(*dog).expect("a dog is drawn").tileset).collect();
+    assert_eq!(worn, [plain[0], plain[1], plain[0]]);
+    harness.tap(KeyCode::Escape);
+    harness.tap(KeyCode::ArrowDown);
+    harness.tap(KeyCode::Enter);
+    assert!(harness.game().pause.settings_open());
+    assert!(!harness.game().wardrobe.as_ref().expect("the outfits load").is_open());
+}
+
+#[test]
+fn a_badge_floats_over_its_dog_in_a_small_window_too() {
+    let mut harness = in_a_match(&[1, 2]);
+    // An editor build's kitchen has no camera of its own, so stand one there.
+    harness.context(|game, ctx| {
+        let kitchen = game.backdrop.expect("the kitchen is up");
+        ctx.world.add_component(&kitchen, Camera::default().as_main_camera()).ok();
+    });
+    harness.set_window_size(Vec2::new(400.0, 300.0));
+    harness.steps(2, FRAME);
+    let head = rules(&mut harness).dogs[1].cells[0];
+    let over = BOARD.cell_to_world(head) + Vec2::new(0.0, 24.0);
+    let expected = Vec2::new(200.0, 150.0) + Vec2::new(over.x, -over.y) * 0.5;
+    let near = harness.ui_commands().iter().any(|command| match command {
+        engine_core::test_support::DrawCommand::Text { data, .. } if data.text == "P2" => {
+            data.glyph_bounds().is_some_and(|bounds| bounds.center().distance(expected) < 6.0)
+        }
+        _ => false,
+    });
+    assert!(near, "no P2 badge near {expected}");
+}

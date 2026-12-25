@@ -233,7 +233,10 @@ fn the_hud_and_the_banner_draw_clear_of_the_ring() {
             .ui_commands()
             .iter()
             .filter_map(|command| match command {
-                DrawCommand::Text { data, .. } => Some((data.text.clone(), data.position.y, data.position.y + data.height)),
+                DrawCommand::Text { data, .. } if !matches!(data.text.as_str(), "P1" | "P2") => {
+                    let bounds = data.glyph_bounds().expect("HUD letters");
+                    Some((data.text.clone(), bounds.top(), bounds.bottom()))
+                }
                 _ => None,
             })
             .collect();
@@ -349,3 +352,5 @@ fn a_pellet_held_back_by_a_playing_collect_returns_once_the_collect_has_played_o
     harness.step(FRAME, &[]);
     assert_eq!(harness.game().foods.len(), 1, "the missing pellet is placed without another eat");
 }
+
+mod wardrobe;

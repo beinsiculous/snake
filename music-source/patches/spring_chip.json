@@ -2,27 +2,43 @@
   "name": "spring_chip",
   "sample_rate": 32000,
   "seed": 9301,
-  "gain": 0.24,
+  "gain": 0.22,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
-  "oscillators": [
-    {
-      "waveform": "triangle",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 1.0
-    },
-    {
-      "waveform": "sine",
-      "start_frequency_hz": 880.0,
-      "end_frequency_hz": 880.0,
-      "amplitude": 0.2
-    }
-  ],
   "envelope": {
     "attack_seconds": 0.002,
-    "decay_seconds": 0.15,
-    "sustain_level": 0.0,
+    "decay_seconds": 0.16,
+    "sustain_level": 0.12,
     "release_seconds": 0.05
+  },
+  "oscillator_mode": "sync",
+  "oscillators": [
+    {
+      "waveform": "saw",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.86,
+      "detune_cents": 3.0
+    }
+  ],
+  "sync": {
+    "ratio": 2.05,
+    "modulation_octaves": true,
+    "dc_block_hz": 16.0
+  },
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 2500.0,
+    "envelope_amount": 1.2,
+    "resonance": 0.32,
+    "stages": 2,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.55
+  },
+  "lfo": {
+    "rate_hz": 6.5,
+    "destination": "pitch",
+    "waveform": "sine",
+    "depth_cents": 14.0
   }
 }

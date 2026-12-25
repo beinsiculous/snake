@@ -2,27 +2,53 @@
   "name": "silver_bite",
   "sample_rate": 32000,
   "seed": 9307,
-  "gain": 0.95,
+  "gain": 0.98,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
-  "oscillators": [
-    {
-      "waveform": "triangle",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 1.0
-    },
-    {
-      "waveform": "sine",
-      "start_frequency_hz": 2200.0,
-      "end_frequency_hz": 2200.0,
-      "amplitude": 0.28
-    }
-  ],
   "envelope": {
     "attack_seconds": 0.002,
-    "decay_seconds": 0.17,
+    "decay_seconds": 0.16,
     "sustain_level": 0.0,
     "release_seconds": 0.05
+  },
+  "oscillator_mode": "ring2",
+  "oscillators": [
+    {
+      "waveform": "sine3",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.86,
+      "detune_cents": 1200.0
+    },
+    {
+      "waveform": "square_triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.8,
+      "detune_cents": 700.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 2900.0,
+    "envelope_amount": 1.5,
+    "resonance": 0.4,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.7
+  },
+  "aux_envelope": {
+    "envelope": {
+      "attack_seconds": 0.01,
+      "decay_seconds": 0.13,
+      "sustain_level": 0.0,
+      "release_seconds": 0.05
+    },
+    "pitch_depth_cents": 420.0
+  },
+  "waveshaper": {
+    "drive": 2.2,
+    "contour": 0.0,
+    "level": 0.88
   }
 }

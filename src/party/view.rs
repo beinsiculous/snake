@@ -30,7 +30,7 @@ pub(super) struct PartyCast {
 
 impl PartyCast {
     pub(super) fn spawn(world: &mut World, sheets: &Sheets, rules: &Party) -> Self {
-        let dogs = rules.dogs.iter().map(|dog| spawn_dog_map(world, BOARD, sheets.dog(art(dog)), art(dog))).collect();
+        let dogs = rules.dogs.iter().map(|dog| spawn_dog_map(world, BOARD, sheets.plain_dog(art(dog)), art(dog))).collect();
         let grounds = rules.dogs.iter().map(|dog| spawn_ground(world, sheets, dog.seat)).collect();
         let mut cast = Self { dogs, grounds, snacks: Vec::new() };
         cast.follow(world, sheets, rules, 0.0);
@@ -48,7 +48,7 @@ impl PartyCast {
     pub(super) fn follow(&mut self, world: &mut World, sheets: &Sheets, rules: &Party, play_time: f32) {
         for (index, dog) in rules.dogs.iter().enumerate() {
             if let Some(map) = world.get_mut::<Tilemap>(self.dogs[index]) {
-                retile_dog(BOARD, map, sheets.dog(art(dog)), &dog.cells, play_time, None);
+                retile_dog(BOARD, map, sheets.plain_dog(art(dog)), &dog.cells, play_time, None);
             }
             if let Some(map) = world.get_mut::<Tilemap>(self.grounds[index]) {
                 map.tiles.fill(0);
@@ -105,18 +105,20 @@ impl SnakeGame {
     pub(crate) fn draw_party(&self, ctx: &mut GameContext) {
         let Some(playing) = &self.party.playing else { return };
         let rules = &playing.rules;
-        self.draw_party_hud(ctx, rules);
+        let view = ctx.game_ui_bounds();
+        let camera = ctx.game_ui_camera();
+        self.draw_party_hud(ctx, view, camera.zoom, rules);
         for dog in &rules.dogs {
             if let Some(&head) = dog.cells.front() {
                 let at = BOARD.cell_to_world(head);
-                let badge = ctx.window_size / 2.0 + Vec2::new(at.x, -at.y - BADGE_LIFT);
-                draw_seat_badge(ctx.ui, badge, player(dog.seat), BADGE_TEXT, None);
+                let badge = camera.world_to_screen(at + Vec2::new(0.0, BADGE_LIFT));
+                draw_seat_badge(ctx.ui, badge, player(dog.seat), BADGE_TEXT * camera.zoom, None);
             }
         }
         if let Some(winners) = &rules.winners {
             self.draw_party_result(ctx, winners);
         } else if let Some(seconds) = rules.ready_in() {
-            let row = Rect::new(ctx.window_size.x / 2.0 - 190.0, ctx.window_size.y - 41.0, 380.0, 34.0);
+            let row = Rect::new(view.center().x - 190.0, view.bottom() - 41.0, 380.0, 34.0);
             ctx.ui.rect_rounded(row, PANEL, 8.0);
             let line = format!("Find your dog! Off in {}", seconds.ceil());
             ctx.ui.label_in_bounds_styled(&line, row, TextAlign::Center, CREAM, 18.0, 0.0);
@@ -126,19 +128,20 @@ impl SnakeGame {
         }
     }
 
-    /// Everyone's badge and length along the top, struck out for a dog that is out.
-    fn draw_party_hud(&self, ctx: &mut GameContext, rules: &Party) {
-        let step = ctx.window_size.x / rules.dogs.len().max(4) as f32;
+    /// Everyone's badge and length along the top, struck out for a dog that is out. The row shrinks
+    /// with the kitchen, so it never covers the first cells.
+    fn draw_party_hud(&self, ctx: &mut GameContext, view: Rect, zoom: f32, rules: &Party) {
+        let step = view.width / rules.dogs.len().max(4) as f32;
         for (index, dog) in rules.dogs.iter().enumerate() {
-            let center = Vec2::new(step * (index as f32 + 0.5), 22.0);
+            let center = Vec2::new(view.x + step * (index as f32 + 0.5), view.y + 22.0 * zoom);
             let running = dog.is_running();
-            let badge = draw_seat_badge(ctx.ui, center - Vec2::new(18.0, 0.0), player(dog.seat), 16.0, None);
-            let beside = Rect::new(badge.x + badge.width + 6.0, badge.y, 44.0, badge.height);
+            let badge = draw_seat_badge(ctx.ui, center - Vec2::new(18.0 * zoom, 0.0), player(dog.seat), 16.0 * zoom, None);
+            let beside = Rect::new(badge.x + badge.width + 6.0 * zoom, badge.y, 44.0 * zoom, badge.height);
             let ink = if running { CREAM } else { FADED };
-            ctx.ui.label_in_bounds_styled(&dog.length.to_string(), beside, TextAlign::Left, ink, 16.0, 0.0);
+            ctx.ui.label_in_bounds_styled(&dog.length.to_string(), beside, TextAlign::Left, ink, 16.0 * zoom, 0.0);
             if !running {
                 ctx.ui.rect(badge, Color::new(0.0, 0.0, 0.0, 0.6));
-                ctx.ui.line(Vec2::new(badge.x - 3.0, center.y), Vec2::new(beside.x + 26.0, center.y), CREAM, 2.0);
+                ctx.ui.line(Vec2::new(badge.x - 3.0, center.y), Vec2::new(beside.x + 26.0 * zoom, center.y), CREAM, 2.0);
             }
         }
     }
@@ -153,7 +156,7 @@ impl SnakeGame {
             None => format!("{} to play again", ctx.players.prompt_label(PlayerId::P1, GameAction::Action1)),
         };
         let style = self.menu_style();
-        let panel = MenuPanel::new(&title, ctx.window_size / 2.0, 360.0, 1).scaled(ctx.touch.menu_scale());
+        let panel = MenuPanel::new(&title, ctx.game_ui_bounds().center(), 360.0, 1).scaled(ctx.touch.menu_scale());
         let y = panel.begin(ctx.ui, &style);
         panel.line(ctx.ui, y, &again, &style);
         panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
