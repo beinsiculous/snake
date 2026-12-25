@@ -176,6 +176,7 @@ impl Game for SnakeGame {
         self.party.forget_match();
         self.snakes.clear();
         self.foods.clear();
+        self.meatballs.clear();
         self.collects.clear();
         self.tick_timer = 0.0;
         self.play_time = 0.0;

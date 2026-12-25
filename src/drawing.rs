@@ -158,6 +158,7 @@ impl SnakeGame {
             GameResult::Solo(cause) => match cause {
                 DeathCause::Wall => "THE WALL WON".into(),
                 DeathCause::SelfBite => "YOU BIT YOUR OWN TAIL".into(),
+                DeathCause::Meatball => "ROLLED BY A MEATBALL".into(),
                 DeathCause::OtherSnake | DeathCause::HeadOn => "GAME OVER".into(),
             },
             GameResult::Winner { player, .. } => format!("PLAYER {player} WINS"),

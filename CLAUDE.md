@@ -82,7 +82,7 @@ Shipped by the art revamp's batch 9 (`coordination/art-revamp/plan.md` at the wo
 - The in-game and window title is **BRATDOG**; the site names it **Bratdog** at `/games/bratdog/`, the former `/games/snake/` redirecting there, and its web save keys are `beinsiculous.games.bratdog.*`, with the former `beinsiculous.games.snake.*` keys read at boot. The title screen draws Bratdog's title art (`ai_bratdog_title_480x288`) above its menu, laid out by the engine's `title_layout`; the panel keeps the BRATDOG text.
 - Style SSOT: `deion_assets/DEION_STYLE.md` via the `deion_assets -> ../../deion_assets` symlink. Runtime art arrives ONLY via the sync (`python3 deion_assets/scripts/sync_sprites.py .`, pinned in `assets/sprites/sync.list`) — never symlink or hand-copy art in. AI art is quarantined (`ai_` prefix) under the release policy in §6 of `deion_assets/DEION_STYLE.md`. `deion_assets/scripts/check_no_ai_assets.sh` must pass on any paid release's asset tree. Sheet clip names are the stable API.
 
-Still open: **Frank's final name** (a working name, Jesse's to settle), and **the angry meatball** — the roaming hazard, a shared cross-game character, planned as the batch after the re-skin.
+Still open: **Frank's final name** (a working name, Jesse's to settle), and **the angry meatball** — the roaming hazard, a shared cross-game character. Its pure headless patrol, safe-lane spawn, and simultaneous collision rules (`src/gameplay/meatball.rs`, `DeathCause::Meatball`) are landed and wired through solo, versus, and party tick resolution with `ACTIVE_MEATBALL_COUNT = 0` so live matches stay clear until the top-down 32×32 sprite sheet lands and is wired in.
 
 ## The party (2-8 dogs)
 

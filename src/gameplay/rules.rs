@@ -50,43 +50,21 @@ pub(crate) fn next_direction(current: Direction, queue: &mut VecDeque<Direction>
 /// Advance the snake one cell in `direction`. `foods` are the live food
 /// cells; `wrap` teleports edge exits to the far side instead of killing.
 /// Mutates `cells` only on a survivable step.
+#[cfg(test)]
 pub(crate) fn step_snake(
     cells: &mut VecDeque<IVec2>,
     direction: Direction,
     foods: &[IVec2],
     wrap: bool,
 ) -> StepOutcome {
-    let Some(new_head) = step_head(cells, direction, wrap) else {
-        return StepOutcome::Died(DeathCause::Wall);
-    };
-
-    let eating = foods.contains(&new_head);
-    // The tail cell vacates this step unless we grow, so stepping into it is
-    // legal — exclude it from the self-bite check.
-    if occupies(cells, eating, new_head) {
-        return StepOutcome::Died(DeathCause::SelfBite);
-    }
-
-    cells.push_front(new_head);
-    if eating {
-        StepOutcome::Ate(new_head)
-    } else {
-        cells.pop_back();
-        StepOutcome::Moved
-    }
-}
-
-/// The cell a head moves into on the classic board, or `None` when it leaves the field and walls
-/// don't wrap.
-fn step_head(cells: &VecDeque<IVec2>, direction: Direction, wrap: bool) -> Option<IVec2> {
-    Board::CLASSIC.step(*cells.front().expect("snake always has a head"), direction, wrap)
-}
-
-/// True if `cell` is a live body cell of a snake this tick. A snake that is
-/// not growing vacates its tail, so that cell is excluded.
-fn occupies(cells: &VecDeque<IVec2>, growing: bool, cell: IVec2) -> bool {
-    let body_len = if growing { cells.len() } else { cells.len() - 1 };
-    cells.iter().take(body_len).any(|&c| c == cell)
+    crate::gameplay::meatball::step_snake_with_meatballs(
+        Board::CLASSIC,
+        cells,
+        direction,
+        foods,
+        &mut [],
+        wrap,
+    )
 }
 
 /// One snake as a tick finds it.
@@ -102,39 +80,13 @@ pub(crate) struct Mover<'a> {
 /// cell (head-on), or it lands on any live body cell of any snake — each
 /// body excluding that snake's vacating tail when it isn't growing. No state is
 /// mutated, so no snake is resolved before another: the caller advances only the survivors.
+#[cfg(test)]
 pub(crate) fn resolve_step(board: Board, movers: &[Mover], foods: &[IVec2], wrap: bool) -> Vec<VersusStep> {
-    let heads: Vec<Option<IVec2>> = movers
-        .iter()
-        .map(|mover| board.step(*mover.cells.front().expect("snake always has a head"), mover.direction, wrap))
-        .collect();
-    let eating: Vec<bool> = heads.iter().map(|head| head.is_some_and(|cell| foods.contains(&cell))).collect();
-    let is_body = |index: usize, cell: IVec2| occupies(movers[index].cells, eating[index] || movers[index].grows, cell);
-
-    (0..movers.len())
-        .map(|index| {
-            let others = || (0..movers.len()).filter(move |&other| other != index);
-            let Some(head) = heads[index] else {
-                return VersusStep::Died(DeathCause::Wall);
-            };
-            // Heads into the same cell meet mid-air, and all of them die.
-            if others().any(|other| heads[other] == Some(head)) {
-                VersusStep::Died(DeathCause::HeadOn)
-            } else if is_body(index, head) {
-                VersusStep::Died(DeathCause::SelfBite)
-            } else if others().any(|other| is_body(other, head)) {
-                // Covers the swap case too: each old head is still a body cell of
-                // its snake, so passing through each other is fatal.
-                VersusStep::Died(DeathCause::OtherSnake)
-            } else if eating[index] {
-                VersusStep::Ate(head)
-            } else {
-                VersusStep::Moved(head)
-            }
-        })
-        .collect()
+    crate::gameplay::meatball::resolve_step_with_meatballs(board, movers, foods, &[], wrap).0
 }
 
 /// [`resolve_step`] for the two snakes of a versus round, on the classic board.
+#[cfg(test)]
 pub(crate) fn resolve_versus_step(
     cells: [&VecDeque<IVec2>; 2],
     directions: [Direction; 2],

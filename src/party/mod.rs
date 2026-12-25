@@ -7,7 +7,7 @@
 //! A guest who leaves is out once the seat's grace has passed, and one who arrives during a match
 //! waits for the next. No achievement and no score comes out of it.
 
-mod rules;
+pub(crate) mod rules;
 #[cfg(test)]
 mod tests;
 mod view;

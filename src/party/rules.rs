@@ -10,7 +10,10 @@ use glam::IVec2;
 
 use crate::board::Board;
 use crate::constants::{INPUT_QUEUE_CAP, START_LENGTH};
-use crate::gameplay::{next_direction, resolve_step, snack_for, starting_body, tick_interval, walls_wrap, Mover, Snack, VersusStep};
+use crate::gameplay::{
+    next_direction, resolve_step_with_meatballs, snack_for, spawn_meatballs, starting_body,
+    tick_interval, walls_wrap, Meatball, Mover, Snack, VersusStep, ACTIVE_MEATBALL_COUNT,
+};
 use crate::types::Direction;
 
 pub(crate) const BOARD: Board = Board::PARTY;
@@ -87,6 +90,7 @@ pub(crate) enum PartyEvent {
 pub(crate) struct Party {
     pub(crate) dogs: Vec<PartyDog>,
     pub(crate) snacks: Vec<PartySnack>,
+    pub(crate) meatballs: Vec<Meatball>,
     /// The seats that won, once the match is over: one, or none when the last dogs fell together.
     pub(crate) winners: Option<Vec<usize>>,
     chaos: ChaosMode,
@@ -100,7 +104,7 @@ pub(crate) struct Party {
 impl Party {
     /// A match between `seats`. `match_number` turns who starts where, and places the snacks.
     pub(crate) fn new(seats: &[usize], chaos: ChaosMode, match_number: u32) -> Self {
-        let dogs = seats
+        let dogs: Vec<PartyDog> = seats
             .iter()
             .enumerate()
             .map(|(index, &seat)| {
@@ -109,9 +113,15 @@ impl Party {
                 PartyDog { seat, cells, direction, turns: VecDeque::new(), length: START_LENGTH }
             })
             .collect();
+        let occupied: Vec<IVec2> = dogs
+            .iter()
+            .flat_map(|dog| dog.cells.iter().copied())
+            .collect();
+        let meatballs = spawn_meatballs(BOARD, &occupied, ACTIVE_MEATBALL_COUNT);
         let mut party = Self {
             dogs,
             snacks: Vec::new(),
+            meatballs,
             winners: None,
             chaos,
             seconds: 0.0,
@@ -177,7 +187,9 @@ impl Party {
             .iter()
             .map(|&index| Mover { cells: &self.dogs[index].cells, direction: self.dogs[index].direction, grows })
             .collect();
-        let steps = resolve_step(BOARD, &movers, &food, walls_wrap(self.chaos));
+        let (steps, next_meatballs) =
+            resolve_step_with_meatballs(BOARD, &movers, &food, &self.meatballs, walls_wrap(self.chaos));
+        self.meatballs = next_meatballs;
 
         for (&index, step) in running.iter().zip(steps) {
             match step {
@@ -229,8 +241,13 @@ impl Party {
     fn lay_snacks(&mut self) {
         while self.snacks.len() < self.snacks_wanted() {
             self.seed = self.seed.wrapping_add(1);
-            let taken: Vec<IVec2> =
-                self.dogs.iter().flat_map(|dog| dog.cells.iter().copied()).chain(self.snacks.iter().map(|snack| snack.cell)).collect();
+            let taken: Vec<IVec2> = self
+                .dogs
+                .iter()
+                .flat_map(|dog| dog.cells.iter().copied())
+                .chain(self.snacks.iter().map(|snack| snack.cell))
+                .chain(self.meatballs.iter().map(|meatball| meatball.cell))
+                .collect();
             let Some(cell) = BOARD.place_food(&taken, self.seed) else { return };
             self.snacks.push(PartySnack { cell, snack: snack_for(self.seed) });
         }

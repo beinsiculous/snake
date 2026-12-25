@@ -5,8 +5,10 @@
 //! every rule is headless-testable; the `SnakeGame` methods here wire their outcomes
 //! into entities, particles, and achievements.
 
+mod meatball;
 mod rules;
 
+pub(crate) use meatball::*;
 pub(crate) use rules::*;
 
 use engine_core::prelude::*;
@@ -202,8 +204,14 @@ impl SnakeGame {
     fn advance_single(&mut self, ctx: &mut GameContext) {
         let dir = self.apply_heading(ctx, 0);
         let food_cells: Vec<IVec2> = self.foods.iter().map(|f| f.cell).collect();
-        let outcome = step_snake(
-            &mut self.snakes[0].cells, dir, &food_cells, walls_wrap(self.chaos_mode));
+        let outcome = step_snake_with_meatballs(
+            Board::CLASSIC,
+            &mut self.snakes[0].cells,
+            dir,
+            &food_cells,
+            &mut self.meatballs,
+            walls_wrap(self.chaos_mode),
+        );
 
         match outcome {
             StepOutcome::Moved => {}
@@ -220,12 +228,14 @@ impl SnakeGame {
         }
         let food_cells: Vec<IVec2> = self.foods.iter().map(|f| f.cell).collect();
         let wrap = walls_wrap(self.chaos_mode);
-        let steps = resolve_versus_step(
-            [&self.snakes[0].cells, &self.snakes[1].cells],
-            [self.snakes[0].direction, self.snakes[1].direction],
-            &food_cells,
-            wrap,
-        );
+        let movers = [
+            Mover { cells: &self.snakes[0].cells, direction: self.snakes[0].direction, grows: false },
+            Mover { cells: &self.snakes[1].cells, direction: self.snakes[1].direction, grows: false },
+        ];
+        let (resolved, next_meatballs) =
+            resolve_step_with_meatballs(Board::CLASSIC, &movers, &food_cells, &self.meatballs, wrap);
+        self.meatballs = next_meatballs;
+        let steps = [resolved[0], resolved[1]];
 
         // Advance cells first so food that respawns during an eat avoids both
         // snakes' final positions.
@@ -288,6 +298,7 @@ impl SnakeGame {
             let occupied: Vec<IVec2> = self.snakes.iter()
                 .flat_map(|s| s.cells.iter().copied())
                 .chain(self.foods.iter().map(|f| f.cell))
+                .chain(self.meatballs.iter().map(|meatball| meatball.cell))
                 .chain(self.collects.iter().map(|collect| collect.cell))
                 .collect();
             let seed = self.frame_count.wrapping_add(self.foods.len() as u32);
@@ -339,6 +350,10 @@ impl SnakeGame {
             }
             GameMode::Party => {}
         }
+        let occupied: Vec<IVec2> = self.snakes.iter()
+            .flat_map(|snake| snake.cells.iter().copied())
+            .collect();
+        self.meatballs = spawn_meatballs(Board::CLASSIC, &occupied, ACTIVE_MEATBALL_COUNT);
         self.spawn_missing_food(ctx.world);
 
         self.apply_theme(ctx.world);
@@ -422,6 +437,7 @@ impl SnakeGame {
         for collect in self.collects.drain(..) {
             world.remove_entity(&collect.entity).ok();
         }
+        self.meatballs.clear();
     }
 
     /// Forget the collects that have played out and despawned themselves, so the list

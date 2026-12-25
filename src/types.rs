@@ -36,6 +36,8 @@ pub(crate) enum DeathCause {
     OtherSnake,
     /// Both heads targeted the same cell — a mutual head-on.
     HeadOn,
+    /// Struck by a patrolling angry meatball.
+    Meatball,
 }
 
 /// The outcome of a finished round. Single-player rounds are always `Solo`.
@@ -213,6 +215,8 @@ pub struct SnakeGame {
     pub(crate) mode: GameMode,
     /// Food pellets shared by every snake on the board.
     pub(crate) foods: Vec<Food>,
+    /// Patrolling angry meatballs active on the kitchen floor.
+    pub(crate) meatballs: Vec<crate::gameplay::Meatball>,
     pub(crate) sheets: Sheets,
     /// Bratdog's title art over the title menu; `None` keeps the plain centred menu.
     pub(crate) title_art: Option<TitleArt>,
@@ -256,6 +260,7 @@ impl Default for SnakeGame {
             snakes: Vec::new(),
             mode: GameMode::SinglePlayer,
             foods: Vec::new(),
+            meatballs: Vec::new(),
             sheets: Sheets::default(),
             title_art: None,
             floor: None,
