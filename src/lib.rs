@@ -173,6 +173,7 @@ impl Game for SnakeGame {
         if let Some(wardrobe) = &mut self.wardrobe {
             wardrobe.close(ctx);
         }
+        self.party.forget_match();
         self.snakes.clear();
         self.foods.clear();
         self.collects.clear();

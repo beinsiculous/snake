@@ -206,3 +206,37 @@ fn a_badge_floats_over_its_dog_in_a_small_window_too() {
     });
     assert!(near, "no P2 badge near {expected}");
 }
+
+#[cfg(feature = "editor")]
+#[test]
+fn stop_in_the_editor_puts_the_party_away_and_the_next_play_starts_afresh() {
+    use editor_integration::EditorGame;
+
+    let config = crate::game_config(&format!("{}/assets", env!("CARGO_MANIFEST_DIR")));
+    let prefs = std::env::temp_dir().join("insiculous_snake_editor_stop_party_test.json");
+    let editor = EditorGame::new(SnakeGame::default()).with_prefs_path(prefs);
+    let mut harness = GameHarness::new(editor, config);
+    harness.step(FRAME, &[]);
+
+    for cycle in 1..=2 {
+        harness.tap(KeyCode::F5);
+        harness.steps(2, FRAME);
+        for _ in 0..title_index(TitleItem::Party) {
+            harness.tap(KeyCode::ArrowDown);
+        }
+        harness.tap(KeyCode::Enter);
+        harness.step(FRAME, &[guests(&[2, 3])]);
+        harness.tap(KeyCode::ArrowLeft);
+        assert_eq!(harness.game().inner().party.seats.count(), 4, "cycle {cycle}: the partner joined");
+        harness.tap(KeyCode::Enter);
+        assert_eq!(harness.game().inner().state, GameState::Party, "cycle {cycle}");
+
+        let modifiers = [KeyCode::ControlLeft, KeyCode::ShiftLeft];
+        harness.step(FRAME, &modifiers.map(InputEvent::KeyPressed));
+        harness.tap(KeyCode::KeyP);
+        harness.step(FRAME, &modifiers.map(InputEvent::KeyReleased));
+        harness.step(FRAME, &[]);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 }, "cycle {cycle}");
+        assert!(harness.game().inner().party.playing.is_none(), "cycle {cycle}: the match is gone");
+    }
+}
