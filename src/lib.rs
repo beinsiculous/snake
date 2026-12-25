@@ -68,6 +68,7 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_clear_color(0.0, 0.0, 0.0, 1.0)
         .with_fps(60)
         .with_pixel_snap(true)
+        .with_min_playfield_size()
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
@@ -164,5 +165,19 @@ impl Game for SnakeGame {
 
         self.update_entity_visibility(ctx);
         self.draw_ui(ctx);
+    }
+
+    fn on_play_stopped(&mut self, ctx: &mut GameContext) {
+        self.pause.close();
+        self.settings_menu.close();
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.close(ctx);
+        }
+        self.snakes.clear();
+        self.foods.clear();
+        self.collects.clear();
+        self.tick_timer = 0.0;
+        self.play_time = 0.0;
+        self.state = GameState::TitleScreen { selection: 0 };
     }
 }

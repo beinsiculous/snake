@@ -155,8 +155,55 @@ impl SnakeGame {
         if column < 120. {
             return;
         }
+        let scaled = ctx.touch.menu_scale() > 1.0;
+        let text_size = ctx.touch.hud_font_size(16., 12.);
         for (index, snake) in self.snakes.iter().enumerate() {
             let start = left + index as f32 * column;
+            if scaled && height >= BAR {
+                let row = Rect::new(start + 8., view.y, column - 16., height);
+                let name = self
+                    .wardrobe
+                    .as_ref()
+                    .and_then(|players| players.label(index));
+                if self.mode == GameMode::SinglePlayer {
+                    let score_text = format!("SCORE {}", snake.score);
+                    let length_text = format!("LENGTH {}", snake.cells.len());
+                    let half = row.width * 0.5 - 6.;
+                    let score_w = ctx.ui.measure_text_styled(&score_text, text_size).x;
+                    let length_w = ctx.ui.measure_text_styled(&length_text, text_size).x;
+                    let score_fit = text_size * (half / score_w.max(1.)).min(1.);
+                    let length_fit = text_size * (half / length_w.max(1.)).min(1.);
+                    ctx.ui
+                        .label_in_bounds_styled(&score_text, row, TextAlign::Left, INK, score_fit, 2.);
+                    ctx.ui.label_in_bounds_styled(
+                        &length_text,
+                        row,
+                        TextAlign::Right,
+                        INK,
+                        length_fit,
+                        2.,
+                    );
+                    let middle_x = row.x + score_w.min(half) + 12.;
+                    let middle_w = row.right() - length_w.min(half) - 12. - middle_x;
+                    if let Some(name) = name.filter(|_| middle_w >= 60.) {
+                        let middle = Rect::new(middle_x, row.y, middle_w, row.height);
+                        draw_name(ctx.ui, &name, middle, TextAlign::Center, INK);
+                    }
+                } else {
+                    let score_text =
+                        format!("P{}  {}  LEN {}", index + 1, snake.score, snake.cells.len());
+                    let score_w = ctx.ui.measure_text_styled(&score_text, text_size).x;
+                    let fit = text_size * ((row.width - 4.) / score_w.max(1.)).min(1.);
+                    ctx.ui
+                        .label_in_bounds_styled(&score_text, row, TextAlign::Left, INK, fit, 2.);
+                    let used = score_w.min(row.width - 4.) + 10.;
+                    if let Some(name) = name.filter(|_| row.width - used >= 56.) {
+                        let rest = Rect::new(row.x + used, row.y, row.width - used, row.height);
+                        draw_name(ctx.ui, &name, rest, TextAlign::Right, INK);
+                    }
+                }
+                continue;
+            }
             let portrait = if column >= 198. && height >= BAR {
                 (column - 150.).min(3. * CELL_PX)
             } else {

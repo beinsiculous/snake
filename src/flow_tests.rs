@@ -353,4 +353,58 @@ fn a_pellet_held_back_by_a_playing_collect_returns_once_the_collect_has_played_o
     assert_eq!(harness.game().foods.len(), 1, "the missing pellet is placed without another eat");
 }
 
+#[cfg(feature = "editor")]
+#[test]
+fn editor_stop_then_play_runs_two_clean_versus_cycles() {
+    use editor_integration::EditorGame;
+    use engine_core::test_support::GameHarness;
+
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let config = crate::game_config(assets.to_str().expect("the asset path is UTF-8"));
+    let prefs = std::env::temp_dir().join("insiculous_snake_editor_stop_play_test.json");
+    let editor = EditorGame::new(SnakeGame::default()).with_prefs_path(prefs);
+    let mut harness = GameHarness::new(editor, config);
+    harness.step(FRAME, &[]);
+
+    let tap = |harness: &mut GameHarness<EditorGame<SnakeGame>>, key: KeyCode| {
+        harness.step(FRAME, &[InputEvent::KeyPressed(key)]);
+        harness.step(FRAME, &[InputEvent::KeyReleased(key)]);
+    };
+
+    for cycle in 1..=2 {
+        tap(&mut harness, KeyCode::F5);
+        harness.steps(2, FRAME);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 }, "cycle {cycle}");
+        tap(&mut harness, KeyCode::ArrowDown);
+        tap(&mut harness, KeyCode::Enter);
+        tap(&mut harness, KeyCode::Enter);
+        harness.steps(4, FRAME);
+        assert_eq!(harness.game().inner().state, GameState::Playing, "cycle {cycle} entered match");
+        assert_eq!(harness.game().inner().snakes.len(), 2, "cycle {cycle} spawned two dogs");
+        for snake in &harness.game().inner().snakes {
+            assert!(harness.world().validate_entity(&snake.map).is_ok());
+        }
+
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyPressed(KeyCode::ControlLeft),
+                InputEvent::KeyPressed(KeyCode::ShiftLeft),
+            ],
+        );
+        harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::KeyP)]);
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyReleased(KeyCode::KeyP),
+                InputEvent::KeyReleased(KeyCode::ShiftLeft),
+                InputEvent::KeyReleased(KeyCode::ControlLeft),
+            ],
+        );
+        harness.step(FRAME, &[]);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 });
+        assert!(harness.game().inner().snakes.is_empty());
+    }
+}
+
 mod wardrobe;
