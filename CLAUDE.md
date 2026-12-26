@@ -14,6 +14,23 @@ cargo test <test_name>        # run a single test
 
 The game depends on the `insiculous_2d` engine by relative path (`../../insiculous_2d`); both checkouts must sit side by side or nothing builds. Engine crates used: `engine_core` (always) and `editor_integration` (only behind the `editor` feature). The `deion_assets` symlink at the repo root (`-> ../deion_assets`) makes the same assumption.
 
+## Local players
+
+Each outfit is one matched tileset. `wardrobe.rs` switches the live map's
+tileset in place, preserving the cells, buffered turns and next tick. Its
+preview and HUD use the same head, corner and tail clips as the board. Check
+the joins as a dog turns and the still tail when the head is hurt.
+`player_labels.rs` keeps seat numbers beside the heads and off the snacks.
+
+The title menu allows changes to both seats. Pause allows outfit changes for
+active local players. Run the engine wardrobe update before handling game
+input and keep the pause clock stopped while editing. Names come from
+`Wardrobe::label`, which hides them while a Party Room shares the screen.
+Keep seat numbers visible even when names are hidden. The editor uses a
+temporary roster. Browser profiles live in `beinsiculous.games.bratdog.players`
+and native profiles in `bratdog.players.json`. Scores and achievements
+stay in the existing device slots.
+
 ## Architecture
 
 This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — snake re-skinned into the Deion world: Frank the bratwurst dachshund in a kitchen, built on the in-house `insiculous_2d` ECS engine. `SnakeGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and spawns the kitchen floor, its wall and the grid backdrop; achievements register in `register_achievements()`, which the engine calls before the window opens; `cargo run -- --achievements-manifest <path>` exports the list; `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/bratdog/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
@@ -36,13 +53,13 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 **Pause** follows the engine's universal pattern (`PauseMenu` gate at the top of `update_gameplay`, pausable in `Playing` only): Resume skips the rest of the frame so the keypress can't leak; the play clock stops, so the wag freezes, and the engine holds the grid backdrop still under `time_scale`. The clock keeps running through game over, so a dead dog's hurt plays out behind the panel.
 
-**Visuals:** everything is synced Deion art at one art pixel per window pixel, pixel-snapped (`.with_pixel_snap(true)`): the kitchen floor and its wall are `Tilemap`s spawned in `init` that stay up under the menus; each dog is a `Tilemap`; each pellet is a sprite bobbing through its `idle`, and eating one spawns a detached `collect` one-shot kept in `collects` (entity and cell) so a restart or a quit ends it and no fresh pellet lands on it while it plays. **One draw depth per sheet** (`constants.rs`), nested floor, wall, the two dogs, the three snacks — the snacks over the dogs, or the head that just ate one would hide its collect. The engine's `GridBackdrop` draws over every sprite (`GridDrawOrder::OverSprites`) at `BACKDROP_ALPHA` — the floor is an opaque map, so a lattice behind the sprites would never show; eat and death events ripple it. Particle presets live in `effects.rs`, coloured by the caller (the snack's, the dog's; the white 1×1 in `Sheets.white` is their texture). Player 2 is `frank_player_two`, Frank recoloured. Menus use `MenuPanel`/`MenuStyle` chrome.
+**Visuals:** everything is synced Deion art at one art pixel per window pixel, pixel-snapped (`.with_pixel_snap(true)`): the kitchen floor and its wall are `Tilemap`s spawned in `init` that stay up under the menus; each dog is a `Tilemap`; each pellet is a sprite bobbing through its `idle`, and eating one spawns a detached `collect` one-shot kept in `collects` (entity and cell) so a restart or a quit ends it and no fresh pellet lands on it while it plays. **One draw depth per sheet** (`constants.rs`), nested floor, wall, the two dogs, the three snacks — the snacks over the dogs, or the head that just ate one would hide its collect. The engine's `GridBackdrop` draws over every sprite (`GridDrawOrder::OverSprites`) at `BACKDROP_ALPHA` — the floor is an opaque map, so a lattice behind the sprites would never show; eat and death events ripple it. Particle presets live in `effects.rs`, coloured by the caller (the snack's, the dog's; the white 1×1 in `Sheets.white` is their texture). Each player chooses a coat and collar. Menus use `MenuPanel`/`MenuStyle` chrome.
 
 **Editor naming:** every spawned entity gets a `Name` component ("Frank", "Frank (player 2)", "Snack", "Kitchen Floor", "Kitchen Wall") so the editor hierarchy reads well — keep this for new entities.
 
 **All tuning lives in `src/constants.rs`** (grid dims, tick times, the sheets and their depths, colours, achievement thresholds) and all entity creation in `src/spawning.rs`. Values tuned live in the editor inspector must be copied back into constants.rs to persist.
 
-**Paths:** assets and saves anchor to `engine_core::game_root!()` (main.rs), so `cargo run` works from any cwd. Achievements persist to `saves/snake_achievements.json`; the 9 definitions, grouped `DISPLAY_SECTIONS`, and unlock logic live in `achievements.rs` (length milestones + per-mode feasts unlock live from `eat_food`; Ouroboros on a self-bite death; Quick Snack on fast back-to-back eats). The ids keep the game's original names because the saves persist them; the titles and descriptions are Bratdog's. The high-score keys (`solo`, `versus`) are unchanged too, so a returning player's list mixes scores from the old 26×16 board with the 24×15 one — accepted, and a local list only.
+**Paths:** `native_config` (lib.rs) takes the assets and saves directories from the engine's `GamePlaces`, so `cargo run` works from any cwd and a phone keeps the two apart. `android_main` beside it is the Android app's way in and `mobile.env` names the app; `insiculous_2d/docs/MOBILE.md` builds both apps. Achievements persist to `saves/snake_achievements.json`; the 9 definitions, grouped `DISPLAY_SECTIONS`, and unlock logic live in `achievements.rs` (length milestones + per-mode feasts unlock live from `eat_food`; Ouroboros on a self-bite death; Quick Snack on fast back-to-back eats). The ids keep the game's original names because the saves persist them; the titles and descriptions are Bratdog's. The high-score keys (`solo`, `versus`) are unchanged too, so a returning player's list mixes scores from the old 26×16 board with the 24×15 one — accepted, and a local list only.
 
 **Not localized** (unlike Pong/Frogger): all strings are hardcoded English; there is no `assets/locales/`. The assets are `assets/fonts/font.ttf` and the synced sprites under `assets/sprites/`.
 
@@ -59,13 +76,24 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 Shipped by the art revamp's batch 9 (`coordination/art-revamp/plan.md` at the working-set root; Jesse's rulings R8–R11, the decisions D48–D57):
 
-- **Frank** is a bratwurst dachshund drawn top-down from a modular sheet (`ai_frank`: four heads, four tails, two straights, four corners, four `hurt_` heads). **Versus is two dogs**: player 2 is `ai_frank_player_two`, Frank recoloured with an identical silhouette, darker by lightness so the two tell apart without relying on hue.
+- **Frank** is a bratwurst dachshund drawn top-down from a modular sheet with four heads, four tails, two straights, four corners and four hurt clips. Both players may wear either coat and accessory.
 - **The pellets** are three snacks — pretzel, cheese bite, bacon bone — chosen at random, worth the same.
 - **The arena** is a kitchen floor ringed by the counter's edge; the ring's sides are drawn open in the wrap modes.
 - The in-game and window title is **BRATDOG**; the site names it **Bratdog** at `/games/bratdog/`, the former `/games/snake/` redirecting there, and its web save keys are `beinsiculous.games.bratdog.*`, with the former `beinsiculous.games.snake.*` keys read at boot. The title screen draws Bratdog's title art (`ai_bratdog_title_480x288`) above its menu, laid out by the engine's `title_layout`; the panel keeps the BRATDOG text.
 - Style SSOT: `deion_assets/DEION_STYLE.md` via the `deion_assets -> ../../deion_assets` symlink. Runtime art arrives ONLY via the sync (`python3 deion_assets/scripts/sync_sprites.py .`, pinned in `assets/sprites/sync.list`) — never symlink or hand-copy art in. AI art is quarantined (`ai_` prefix) under the release policy in §6 of `deion_assets/DEION_STYLE.md`. `deion_assets/scripts/check_no_ai_assets.sh` must pass on any paid release's asset tree. Sheet clip names are the stable API.
 
-Still open: **Frank's final name** (a working name, Jesse's to settle), and **the angry meatball** — the roaming hazard, a shared cross-game character, planned as the batch after the re-skin.
+Still open: **Frank's final name** (a working name, Jesse's to settle), and **the angry meatball** — the roaming hazard, a shared cross-game character. Its pure headless patrol, safe-lane spawn, and simultaneous collision rules (`src/gameplay/meatball.rs`, `DeathCause::Meatball`) are landed and wired through solo, versus, and party tick resolution with `ACTIVE_MEATBALL_COUNT = 0` so live matches stay clear until the top-down 32×32 sprite sheet lands and is wired in.
+
+## The party (2-8 dogs)
+
+`src/party/` is a mode of its own: `rules.rs` is the whole match with no engine in it, `view.rs` the picture, `mod.rs` the room, the input and the cues. The grid is a `Board` value (`src/board.rs`): `Board::CLASSIC` for one and two dogs, `Board::PARTY` finer in the same rectangle. The classic helpers without a board argument (`cell_to_world`, `place_food`, `resolve_versus_step`) are wrappers over the classic one.
+
+- **One rule resolves every tick**: `resolve_step` takes any number of dogs from the board as it stood, and `resolve_versus_step` is its two-dog case. No dog is moved before another is judged.
+- **Growth is known before the collisions**: on a step where every dog grows, a tail does not move away and is solid.
+- **Who holds a seat comes from the engine's `PartySeats`**, never from who is pressing something. A leaver goes out after the grace; an arrival waits for the next match.
+- **A party wears no outfits.** Its dogs draw from `Sheets::plain_dogs`, and its pause menu has no Players row: color and number tell eight dogs apart. Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
+- Dogs are told apart by the colored ground under them and a numbered badge, because there is art for two.
+- **Only the host's machine moves the lobby and the result screen.** The classic modes and the title hear the first two seats (`CLASSIC_SEATS`). No achievement or score comes from a party.
 
 ## Music (Snack Attack, 2026-11)
 
@@ -119,10 +147,10 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/bratdog/v13/` and editor
-  `/playground/snake/v9/`. The matching site content and bundles
-  are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
-  Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
+- Build the playable game for `/games/bratdog/v16/`. The local editor
+  uses `/playground/snake/v10/` for its changed asset set. Studio keeps
+  the published v9 editor and its original assets together until a separate
+  editor rollout. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;
   do not retarget them to the new synthesis bank. The source README gives the

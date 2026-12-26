@@ -187,7 +187,7 @@
           ],
           "root": 36,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.35
+          "longest_note_seconds": 0.08
         },
         {
           "wav": "rendered/snack_snare_38.wav",
@@ -196,8 +196,8 @@
             38
           ],
           "root": 38,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.35
+          "release_seconds": 0.11,
+          "longest_note_seconds": 0.07
         },
         {
           "wav": "rendered/crisp_hat_42.wav",
@@ -207,7 +207,7 @@
           ],
           "root": 42,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.35
+          "longest_note_seconds": 0.04
         }
       ]
     },

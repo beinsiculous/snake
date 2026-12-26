@@ -14,7 +14,33 @@ The same build runs in the browser at [beinsiculous.com/playground/bratdog/](htt
 
 Requires the engine checkout side by side: `../../insiculous_2d` (relative path dependency).
 
+## Players
+
+Play immediately as a guest or open **Players** on the title screen. Use
+the arrows and Enter or the D-pad and A to choose a seat, create a player,
+pick a look and **Apply**. You can type a name or choose letters on screen.
+Each local player can have a different name and outfit.
+
+P1 starts with grill marks and P2 with smoke spots. Either player can
+choose either coat. Tie on a picnic bow, try a spiked
+collar or let your dog run bare. Your dog's coat continues around corners
+and grows with every snack.
+
+Pause with Escape, a controller’s Start button or **Menu** on a touch screen.
+Open **Players** to change gear mid-match.
+Choose **Cancel** to keep your previous look. **Animate** and **Step pose**
+let you inspect the outfit at your own pace. Change seats and names at the
+title screen.
+
+Named players save locally for this game. Guest outfits last for the session.
+If the game reports **Session only**, your changes will last until you leave.
+Everyone on the device shares scores and achievements.
+
 ## Controls
+
+Tap a menu row to choose it. The direction pad and Start button control P1.
+Tap **Menu** to pause or go back. In Versus, P2 needs a keyboard or an
+assigned controller.
 
 Bindings live in `saves/input_settings.json` (created on first run, hand-editable). Defaults:
 
@@ -26,7 +52,7 @@ Bindings live in `saves/input_settings.json` (created on first run, hand-editabl
 | Menu navigation | W/S | Arrow Up/Down | D-pad (any pad) |
 | Collider debug overlay | F1 | — | — |
 
-In **1 Player** mode Frank listens to *both* control sets — WASD, arrows, and either gamepad all steer him. In **2 Player Versus**, P1 drives Frank and P2 the darker dog.
+In **1 Player** mode Frank listens to *both* control sets — WASD, arrows, and either gamepad all steer him. In **2 Player Versus**, P1 and P2 follow the numbers beside their dogs.
 
 ## Mechanics
 
@@ -43,7 +69,7 @@ In **1 Player** mode Frank listens to *both* control sets — WASD, arrows, and 
 
 ## The Deion Pivot: Bratdog
 
-**Bratdog** is the game title (Jesse, Sep 9 2026): bratwurst meets bratty dog, growing absurdly long with every bite. The re-skin shipped with the art revamp's batch 9: Frank drawn top-down from a modular sheet — a head, a tail, straights and corners, laid cell by cell into an engine `Tilemap` that is rewritten every frame, the head wagging and a dazed pose held when he crashes; player 2 as Frank recoloured, told apart by lightness as well as hue; three snacks; and a kitchen floor ringed by the counter's edge, drawn open in the wrap modes. The art follows the settled metrics — one art pixel per window pixel, pixel-snapped, 32 px cells — and is AI-drawn stand-in art (quarantined, free builds only), synced from `deion_assets` (see `deion_assets/DEION_STYLE.md` via the repo symlink).
+**Bratdog** is the game title (Jesse, Sep 9 2026): bratwurst meets bratty dog, growing absurdly long with every bite. The re-skin shipped with the art revamp's batch 9: Frank drawn top-down from a modular sheet — a head, a tail, straights and corners, laid cell by cell into an engine `Tilemap` that is rewritten every frame, the head wagging and a dazed pose held when he crashes; two independent coats and collars; three snacks; and a kitchen floor ringed by the counter's edge, drawn open in the wrap modes. The art follows the settled metrics — one art pixel per window pixel, pixel-snapped, 32 px cells — and is AI-drawn stand-in art (quarantined, free builds only), synced from `deion_assets` (see `deion_assets/DEION_STYLE.md` via the repo symlink).
 
 **Open questions** (answered questions move up into the theme spec above and get DELETED from this list — live-docs convention):
 

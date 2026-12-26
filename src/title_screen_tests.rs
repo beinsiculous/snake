@@ -28,7 +28,7 @@ fn the_synced_art_and_the_menu_fit_the_window_with_the_menu_under_the_arts_conte
     assert!(art.content_bottom() <= CONTENT_BOTTOM_CEILING);
     let window = Vec2::new(WIN_W, WIN_H);
     for rows in [TITLE_MENU.fit_rows, TITLE_MENU.fit_rows - 1] {
-        let layout = title_layout("", window, Some(&art), &TitleMenu { rows, ..TITLE_MENU });
+        let layout = title_layout("", window, Some(&art), &TitleMenu { rows, ..TITLE_MENU }, 1.0);
         let art_box = layout.art.expect("the window has room for the art");
         assert!(art_box.x >= 0.0 && art_box.x + art_box.width <= window.x && art_box.y == 0.0, "{rows} rows");
         let panel = layout.panel.panel_rect();

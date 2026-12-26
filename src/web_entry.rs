@@ -13,7 +13,7 @@
 //! editor session must not record achievements, scores or bindings the site's
 //! boards read — and keeps its camera and panel layout in a slot of its own.
 
-use engine_core::web::{init_web_logging, preload_assets, set_boot_status};
+use engine_core::web::{init_web_logging, preload_assets_with_optional, set_boot_status};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 #[cfg(not(feature = "editor"))]
@@ -33,7 +33,7 @@ use std::path::PathBuf;
 /// 3. the site's `src/content/games/<slug>.md` `wasm:` path,
 /// 4. the deployed dir `insiculous_web/public/games/<slug>/v<N>/`.
 #[cfg(not(feature = "editor"))]
-const ASSET_BASE: &str = "/games/bratdog/v13/assets";
+const ASSET_BASE: &str = "/games/bratdog/v17/assets";
 
 /// Where the editor bundle serves its assets from; also its VFS key base.
 ///
@@ -44,7 +44,7 @@ const ASSET_BASE: &str = "/games/bratdog/v13/assets";
 /// 3. the site's `src/content/games/<slug>.md` `editor:` path,
 /// 4. the deployed dir `insiculous_web/public/playground/<slug>/v<N>/`.
 #[cfg(feature = "editor")]
-const EDITOR_ASSET_BASE: &str = "/playground/snake/v9/assets";
+const EDITOR_ASSET_BASE: &str = "/playground/snake/v10/assets";
 
 /// The editor's preferences slot for this game.
 ///
@@ -64,7 +64,9 @@ const BOOT_ASSET_BASE: &str = EDITOR_ASSET_BASE;
 pub fn start() {
     init_web_logging();
     wasm_bindgen_futures::spawn_local(async {
-        if let Err(e) = preload_assets(BOOT_ASSET_BASE).await {
+        if let Err(e) =
+            preload_assets_with_optional(BOOT_ASSET_BASE, crate::wardrobe::optional_asset).await
+        {
             log::error!("asset preload failed: {e}");
             set_boot_status(&format!("Failed to load assets: {e}"));
             return;

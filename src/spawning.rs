@@ -8,29 +8,14 @@
 use engine_core::prelude::*;
 use glam::IVec2;
 
+use crate::board::Board;
 use crate::constants::*;
 use crate::gameplay::Snack;
 use crate::types::*;
 
-/// World position of the center of grid cell (`col`, `row`).
-/// Column 0 is the left edge, row 0 the bottom; the grid is centered on
-/// x = 0 with the whole playfield shifted by `PLAYFIELD_OFFSET_Y`.
+/// [`Board::cell_to_world`] on the classic board.
 pub(crate) fn cell_to_world(cell: IVec2) -> Vec2 {
-    Vec2::new(
-        (cell.x as f32 - (GRID_COLS as f32 - 1.0) / 2.0) * CELL_PX,
-        (cell.y as f32 - (GRID_ROWS as f32 - 1.0) / 2.0) * CELL_PX + PLAYFIELD_OFFSET_Y,
-    )
-}
-
-/// True if `cell` lies inside the playfield.
-pub(crate) fn in_bounds(cell: IVec2) -> bool {
-    (0..GRID_COLS).contains(&cell.x) && (0..GRID_ROWS).contains(&cell.y)
-}
-
-/// The `Tilemap` row a grid row draws on. The game counts rows up from the bottom and a
-/// map counts them down from the top; this is the one place the two meet.
-pub(crate) fn map_row(row: i32) -> u32 {
-    (GRID_ROWS - 1 - row) as u32
+    Board::CLASSIC.cell_to_world(cell)
 }
 
 /// The sheet cell a clip shows `elapsed` seconds in, by the sidecar's rate. `None` for a
@@ -39,9 +24,9 @@ pub(crate) fn clip_cell(sheet: &SpriteSheet, clip: &str, elapsed: f32) -> Option
     sheet.clips.iter().find(|(name, _)| name == clip).and_then(|(_, clip)| clip.cell_at(elapsed))
 }
 
-/// A grid-sized map drawing from `sheet`, empty, anchored on the top-left cell.
-fn grid_map(sheet: &SpriteSheet, depth: f32) -> Tilemap {
-    let mut map = Tilemap::new(GRID_COLS as u32, GRID_ROWS as u32, CELL_PX);
+/// A map the size of `board` drawing from `sheet`, empty, anchored on the top-left cell.
+pub(crate) fn grid_map(board: Board, sheet: &SpriteSheet, depth: f32) -> Tilemap {
+    let mut map = Tilemap::new(board.cols as u32, board.rows as u32, board.cell_px);
     map.tileset = sheet.texture.id;
     map.tile_uv_size = Vec2::new(1.0 / sheet.grid.cols as f32, 1.0 / sheet.grid.rows as f32);
     map.depth = depth;
@@ -50,7 +35,7 @@ fn grid_map(sheet: &SpriteSheet, depth: f32) -> Tilemap {
 
 /// Spawn the kitchen floor: every grid cell its one tile.
 pub(crate) fn spawn_floor(world: &mut World, sheet: &SpriteSheet) -> EntityId {
-    let mut map = grid_map(sheet, FLOOR_DEPTH);
+    let mut map = grid_map(Board::CLASSIC, sheet, FLOOR_DEPTH);
     let tile = clip_cell(sheet, FLOOR_CLIP, 0.0).map_or(1, |cell| cell + 1);
     map.tiles.fill(tile);
     world.spawn()
@@ -61,11 +46,11 @@ pub(crate) fn spawn_floor(world: &mut World, sheet: &SpriteSheet) -> EntityId {
 }
 
 /// Spawn a dog's body map, empty until its first rewrite.
-pub(crate) fn spawn_dog_map(world: &mut World, sheet: &SpriteSheet, dog: Dog) -> EntityId {
+pub(crate) fn spawn_dog_map(world: &mut World, board: Board, sheet: &SpriteSheet, dog: Dog) -> EntityId {
     world.spawn()
         .with(Name::new(dog.name()))
-        .with(Transform2D::new(cell_to_world(IVec2::new(0, GRID_ROWS - 1))))
-        .with(grid_map(sheet, dog_art(dog).depth))
+        .with(Transform2D::new(board.cell_to_world(IVec2::new(0, board.rows - 1))))
+        .with(grid_map(board, sheet, dog_art(dog).depth))
         .id()
 }
 
@@ -123,15 +108,21 @@ pub(crate) fn write_ring(map: &mut Tilemap, sheet: &SpriteSheet, open: bool) {
 /// Spawn the deforming grid drawn over the floor: the engine simulates and draws it,
 /// gameplay events ripple it.
 pub(crate) fn spawn_backdrop(world: &mut World, theme: &ChaosTheme) -> EntityId {
-    world.spawn()
+    let backdrop = world
+        .spawn()
         .with(Name::new("Grid Backdrop"))
         .with(Transform2D::new(Vec2::ZERO))
         .with(GridBackdrop {
             draw_order: GridDrawOrder::OverSprites,
             color: crate::gameplay::backdrop_color(theme),
             ..GridBackdrop::default()
-        })
-        .id()
+        });
+    // The backdrop stays at the kitchen center. An editor has its own movable camera.
+    if cfg!(feature = "editor") {
+        backdrop.id()
+    } else {
+        backdrop.with(Camera::default().as_main_camera()).id()
+    }
 }
 
 /// A snack's one state: its idle bob.
@@ -145,10 +136,12 @@ fn snack_components(sheet: &SpriteSheet, snack: Snack) -> (Transform2D, Sprite, 
     (Transform2D::from_parts(Vec2::ZERO, 0.0, art.spec.scale()), sprite, sheet.animation())
 }
 
-/// Spawn a pellet: its snack at 1x, centred on its cell, bobbing.
-pub(crate) fn spawn_snack(world: &mut World, sheet: &SpriteSheet, snack: Snack, cell: IVec2) -> EntityId {
+/// Spawn a pellet: its snack centred on its cell, bobbing, at the classic cell's 1x or as much
+/// smaller as `board`'s cells are.
+pub(crate) fn spawn_snack(world: &mut World, board: Board, sheet: &SpriteSheet, snack: Snack, cell: IVec2) -> EntityId {
     let (mut transform, sprite, animation) = snack_components(sheet, snack);
-    transform.position = cell_to_world(cell);
+    transform.position = board.cell_to_world(cell);
+    transform.scale *= board.cell_px / CELL_PX;
     world.spawn()
         .with(Name::new("Snack"))
         .with(transform)
@@ -222,8 +215,8 @@ mod tests {
 
     #[test]
     fn map_row_flips_the_game_s_rows_onto_the_map_s() {
-        assert_eq!(map_row(GRID_ROWS - 1), 0, "the top grid row is the map's first");
-        assert_eq!(map_row(0), GRID_ROWS as u32 - 1, "the bottom grid row is the map's last");
+        assert_eq!(Board::CLASSIC.map_row(GRID_ROWS - 1), 0, "the top grid row is the map's first");
+        assert_eq!(Board::CLASSIC.map_row(0), GRID_ROWS as u32 - 1, "the bottom grid row is the map's last");
     }
 
     #[test]
@@ -245,11 +238,11 @@ mod tests {
 
     #[test]
     fn in_bounds_matches_grid_extents() {
-        assert!(in_bounds(IVec2::new(0, 0)));
-        assert!(in_bounds(IVec2::new(GRID_COLS - 1, GRID_ROWS - 1)));
-        assert!(!in_bounds(IVec2::new(-1, 0)));
-        assert!(!in_bounds(IVec2::new(0, GRID_ROWS)));
-        assert!(!in_bounds(IVec2::new(GRID_COLS, 0)));
-        assert!(!in_bounds(IVec2::new(0, -1)));
+        assert!(Board::CLASSIC.contains(IVec2::new(0, 0)));
+        assert!(Board::CLASSIC.contains(IVec2::new(GRID_COLS - 1, GRID_ROWS - 1)));
+        assert!(!Board::CLASSIC.contains(IVec2::new(-1, 0)));
+        assert!(!Board::CLASSIC.contains(IVec2::new(0, GRID_ROWS)));
+        assert!(!Board::CLASSIC.contains(IVec2::new(GRID_COLS, 0)));
+        assert!(!Board::CLASSIC.contains(IVec2::new(0, -1)));
     }
 }

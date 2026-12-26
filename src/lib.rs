@@ -8,6 +8,7 @@
 //! window, `web_entry.rs` for the browser's editor bundle.
 
 mod achievements;
+mod board;
 mod body;
 mod constants;
 mod drawing;
@@ -21,6 +22,8 @@ mod menu;
 mod music;
 #[cfg(test)]
 mod music_tests;
+mod party;
+mod player_labels;
 mod spawning;
 #[cfg(test)]
 mod settings_tests;
@@ -28,7 +31,10 @@ mod settings_tests;
 mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
+#[cfg(test)]
+mod touch_tests;
 mod types;
+mod wardrobe;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -62,9 +68,32 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_clear_color(0.0, 0.0, 0.0, 1.0)
         .with_fps(60)
         .with_pixel_snap(true)
+        .with_min_playfield_size()
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
+        .with_touch_controls(
+            TouchControls::new(TouchLayout::DpadAction)
+                .with_button(GameAction::Action1, "Start"),
+        )
+}
+
+/// The config of every build with a file system: the shared one, and where its saves go.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_config(places: &engine_core::native::GamePlaces) -> GameConfig {
+    game_config(&places.asset_base())
+        .with_achievement_save_path(places.save_path("snake_achievements.json"))
+        .with_input_settings_path(places.save_path("input_settings.json"))
+        .with_default_studio_settings()
+        .with_default_game_settings("bratdog")
+        .with_score_save_path(places.save_path("snake_scores.json"))
+}
+
+/// Android's way in: its activity loads the library and calls this.
+#[cfg(target_os = "android")]
+#[no_mangle]
+fn android_main(app: engine_core::native::android::AndroidApp) {
+    engine_core::native::android::run(app, |places| (SnakeGame::default(), native_config(places)));
 }
 
 impl Game for SnakeGame {
@@ -82,12 +111,21 @@ impl Game for SnakeGame {
 
         let tex = ctx.assets.create_solid_color(1, 1, [255, 255, 255, 255]).unwrap();
         self.sheets.white = tex.id;
+        self.sheets.seat_colors = std::array::from_fn(|seat| {
+            let color = seat_color(PlayerId(seat as u8));
+            let channels = [color.r, color.g, color.b, 1.0].map(|channel| (channel * 255.0).round() as u8);
+            ctx.assets.create_solid_color(1, 1, channels).unwrap().id
+        });
         self.title_art = TitleArt::load(ctx.assets, TITLE_ART);
 
         // Every sheet's path and cell is in `constants.rs`'s sheets block; each PNG and
         // its `.sheet.ron` sidecar is a synced copy under `assets/sprites/`.
         self.sheets.frank = load_sheet(ctx.assets, &FRANK);
-        self.sheets.frank_player_two = load_sheet(ctx.assets, &FRANK_PLAYER_TWO);
+        self.sheets.frank_player_two = self.sheets.frank.clone();
+        // The second coat is optional on the web, as every outfit is.
+        let second = ctx.assets.load_sprite_sheet(FRANK_PLAYER_TWO.path).unwrap_or_else(|_| self.sheets.frank.clone());
+        self.sheets.plain_dogs = [self.sheets.frank.clone(), second];
+        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets.frank));
         self.sheets.pretzel = load_sheet(ctx.assets, &PRETZEL);
         self.sheets.cheese_bite = load_sheet(ctx.assets, &CHEESE_BITE);
         self.sheets.bacon_bone = load_sheet(ctx.assets, &BACON_BONE);
@@ -106,17 +144,42 @@ impl Game for SnakeGame {
     }
 
     fn update(&mut self, ctx: &mut GameContext) {
+        self.fit_kitchen(ctx);
         self.frame_count = self.frame_count.wrapping_add(1);
         self.music.update(ctx);
 
+        if self.update_players(ctx) {
+            if self.pause.is_active() {
+                ctx.time_scale = self.pause.time_scale();
+            }
+            self.draw_ui(ctx);
+            return;
+        }
         match self.state.clone() {
             GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
             GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
             GameState::Achievements => self.update_achievements_input(ctx),
+            GameState::Party => self.update_party(ctx),
             _ => self.update_gameplay(ctx),
         }
 
         self.update_entity_visibility(ctx);
         self.draw_ui(ctx);
+    }
+
+    fn on_play_stopped(&mut self, ctx: &mut GameContext) {
+        self.pause.close();
+        self.settings_menu.close();
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.close(ctx);
+        }
+        self.party.forget_match();
+        self.snakes.clear();
+        self.foods.clear();
+        self.meatballs.clear();
+        self.collects.clear();
+        self.tick_timer = 0.0;
+        self.play_time = 0.0;
+        self.state = GameState::TitleScreen { selection: 0 };
     }
 }

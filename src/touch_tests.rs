@@ -1,0 +1,102 @@
+//! The whole game with fingers alone, through the engine's real frame.
+
+use engine_core::prelude::*;
+use engine_core::test_support::{row_centre, GameHarness, PhoneScreen, TouchMatch};
+
+use crate::menu::mode_select_panel;
+use crate::test_support::{title_harness, FRAME};
+use crate::types::*;
+
+#[test]
+fn the_touch_title_explains_versus_and_opens_players() {
+    use crate::menu::{title_index, TitleItem};
+
+    for screen in [PhoneScreen::Portrait, PhoneScreen::Landscape] {
+        let mut harness = title_harness();
+        harness.use_phone(screen);
+        harness.steps(3, FRAME);
+        assert!(harness.draws_text("Versus (P2 on pad or keys)"));
+        let players = harness.context(|game, ctx| {
+            let panel = title_layout(
+                "",
+                ctx.window_size,
+                game.title_art.as_ref(),
+                &crate::constants::TITLE_MENU,
+                ctx.touch.menu_scale(),
+            )
+            .panel;
+            let bounds = panel.panel_rect();
+            assert!(bounds.left() >= 0. && bounds.right() <= ctx.window_size.x);
+            assert!(bounds.top() >= 0. && bounds.bottom() <= ctx.window_size.y);
+            row_centre(&panel, usize::from(title_index(TitleItem::Players)))
+        });
+        harness.tap_window(players);
+        harness.steps(3, FRAME);
+        assert!(harness.game().wardrobe.as_ref().unwrap().is_open());
+    }
+}
+
+#[test]
+fn a_match_starts_steers_pauses_resumes_and_restarts_by_touch_alone() {
+    let walk = TouchMatch::<SnakeGame> {
+        rows: vec![
+            |game, ctx| row_centre(&title_layout("", ctx.window_size, game.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale()).panel, 0),
+            |_, ctx| row_centre(&mode_select_panel("", ctx.window_size, ctx.touch.menu_scale()), 0),
+        ],
+        in_a_match: |game| game.state == GameState::Playing,
+        pause: |game| &game.pause,
+        mark: |game| game.snakes[0].score = 777,
+        is_marked: |game| game.snakes[0].score == 777,
+        steers: (GameAction::MoveUp, |harness| harness.game().snakes[0].cells[0].y as f32),
+    };
+    GameHarness::play_a_match_by_touch(title_harness, &walk);
+}
+
+#[test]
+fn portrait_phone_score_and_length_stay_at_least_twelve_css_px_in_the_top_bar() {
+    use engine_core::players::{Outfit, Roster, Seat};
+    use engine_core::test_support::DrawCommand;
+
+    for mode in [GameMode::SinglePlayer, GameMode::TwoPlayerVersus] {
+        let mut run = crate::test_support::harness(mode, ChaosMode::Normal);
+        let mut roster = Roster::default();
+        let mut draft = roster.players().clone();
+        let pip = draft.create("Pip", Outfit::new("smoked", Some("spikes"))).unwrap();
+        let rue = draft.create("Rue", Outfit::new("grill", Some("bow"))).unwrap();
+        draft.select(Seat::One, Some(pip)).unwrap();
+        draft.select(Seat::Two, Some(rue)).unwrap();
+        roster.apply(&draft).unwrap();
+        run.context(|game, ctx| {
+            game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.frank, roster));
+        });
+        run.use_phone(PhoneScreen::Portrait);
+        run.steps(2, FRAME);
+        let (scale, view) = run.context(|_, ctx| (ctx.touch.menu_scale(), ctx.game_ui_bounds()));
+        let needle = match mode {
+            GameMode::SinglePlayer => "SCORE ",
+            GameMode::TwoPlayerVersus | GameMode::Party => "P1  ",
+        };
+        let label = run
+            .ui_commands()
+            .iter()
+            .find_map(|command| match command {
+                DrawCommand::Text { data, .. } if data.text.starts_with(needle) => Some(data),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing {needle} in {mode:?}"));
+        assert!(
+            label.height / scale >= 12.0,
+            "{mode:?} score is {} CSS px",
+            label.height / scale
+        );
+        let bounds = label.glyph_bounds().expect("HUD glyphs");
+        assert!(bounds.left() >= view.left() && bounds.right() <= view.right());
+        assert!(bounds.bottom() <= view.top() + 44.0, "stays inside the top HUD band");
+        let p1_label = run.game().wardrobe.as_ref().unwrap().label(0).expect("P1 label");
+        assert!(run.draws_text(&p1_label), "{mode:?} keeps P1 local name on portrait phone");
+        if mode == GameMode::TwoPlayerVersus {
+            let p2_label = run.game().wardrobe.as_ref().unwrap().label(1).expect("P2 label");
+            assert!(run.draws_text(&p2_label), "versus keeps P2 local name on portrait phone");
+        }
+    }
+}

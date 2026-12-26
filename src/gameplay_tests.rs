@@ -8,11 +8,12 @@ use glam::IVec2;
 
 use crate::constants::*;
 use crate::gameplay::{
-    food_count, next_direction, piece_for, place_food, resolve_versus_step, snack_for, starting_body,
-    step_direction, step_snake, tick_interval, versus_result, versus_spawn, walls_wrap, Axis,
+    food_count, next_direction, place_food, resolve_versus_step, snack_for, starting_body,
+    step_snake, tick_interval, versus_result, versus_spawn, walls_wrap, Axis,
     HorizontalEdge, Piece, Snack, StepOutcome, VerticalEdge, VersusStep,
 };
 use crate::menu::mode_hint;
+use crate::test_support::{piece_for, step_direction};
 use crate::types::{DeathCause, Direction, GameResult};
 
 fn snake(cells: &[(i32, i32)]) -> VecDeque<IVec2> {
@@ -177,7 +178,7 @@ fn place_food_lands_in_bounds_and_off_the_snake() {
     let occupied: Vec<IVec2> = snake(&[(5, 5), (4, 5), (3, 5)]).into();
     for seed in 0..200 {
         let cell = place_food(&occupied, seed).expect("plenty of room");
-        assert!(crate::spawning::in_bounds(cell), "seed {seed} left the field: {cell}");
+        assert!(crate::test_support::in_bounds(cell), "seed {seed} left the field: {cell}");
         assert!(!occupied.contains(&cell), "seed {seed} landed on the snake");
     }
 }
@@ -227,7 +228,7 @@ fn starting_snake_fits_the_field_heading_right() {
     // the whole starting body must be in bounds with marching room.
     let head = IVec2::new(GRID_COLS / 2, GRID_ROWS / 2);
     for i in 0..START_LENGTH as i32 {
-        assert!(crate::spawning::in_bounds(IVec2::new(head.x - i, head.y)));
+        assert!(crate::test_support::in_bounds(IVec2::new(head.x - i, head.y)));
     }
     assert!(head.x + 3 < GRID_COLS, "room to move before the first turn");
 }
@@ -325,7 +326,7 @@ fn versus_spawns_are_disjoint_and_in_bounds() {
     let body1 = starting_body(h1, d1, START_LENGTH);
 
     for cell in body0.iter().chain(body1.iter()) {
-        assert!(crate::spawning::in_bounds(*cell), "spawn cell off the field: {cell}");
+        assert!(crate::test_support::in_bounds(*cell), "spawn cell off the field: {cell}");
     }
     for a in &body0 {
         assert!(!body1.contains(a), "snakes share spawn cell {a}");
@@ -346,7 +347,7 @@ fn versus_food_is_never_placed_on_either_snake() {
 
     for seed in 0..200 {
         let cell = place_food(&occupied, seed).expect("plenty of room for a pellet");
-        assert!(crate::spawning::in_bounds(cell), "seed {seed} left the field: {cell}");
+        assert!(crate::test_support::in_bounds(cell), "seed {seed} left the field: {cell}");
         assert!(!occupied.contains(&cell), "seed {seed} landed on a snake: {cell}");
     }
 }

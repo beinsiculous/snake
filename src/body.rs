@@ -9,8 +9,9 @@ use std::collections::VecDeque;
 use engine_core::prelude::*;
 use glam::IVec2;
 
-use crate::gameplay::{hurt_clip, piece_for, Piece};
-use crate::spawning::{clip_cell, map_row};
+use crate::gameplay::{hurt_clip, piece_on, Piece};
+use crate::board::Board;
+use crate::spawning::clip_cell;
 
 /// Rewrite `map` from `cells`, head first. A living dog's head and tail show their
 /// clips' frames at `play_time`, so they wag; a dead dog's head plays its hurt from
@@ -19,17 +20,17 @@ use crate::spawning::{clip_cell, map_row};
 /// — unreachable with a sheet that declares every clip, which the tests hold. The map
 /// is rewritten in place: a frame allocates nothing here.
 pub(crate) fn retile_dog(
+    board: Board,
     map: &mut Tilemap,
     sheet: &SpriteSheet,
     cells: &VecDeque<IVec2>,
     play_time: f32,
     death_time: Option<f32>,
 ) {
-    let width = map.width;
-    let slot_of = |cell: IVec2| (map_row(cell.y) * width + cell.x as u32) as usize;
+    let slot_of = |cell: IVec2| board.tile_slot(cell);
     let shown = |index: usize| {
         let toward_head = index.checked_sub(1).map(|headward| cells[headward]);
-        let piece = piece_for(toward_head, cells[index], cells.get(index + 1).copied())?;
+        let piece = piece_on(board, toward_head, cells[index], cells.get(index + 1).copied())?;
         let (clip, elapsed) = match (piece, death_time) {
             (Piece::Head(facing), Some(died)) => (hurt_clip(facing), play_time - died),
             (Piece::Tail(_), Some(_)) => (piece.clip(), 0.0),
