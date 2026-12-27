@@ -11,10 +11,10 @@ use glam::IVec2;
 use crate::board::Board;
 use crate::constants::{INPUT_QUEUE_CAP, START_LENGTH};
 use crate::gameplay::{
-    next_direction, resolve_step_with_meatballs, snack_for, spawn_meatballs, starting_body,
+    carry_gulps, next_direction, resolve_step_with_meatballs, snack_for, spawn_meatballs, starting_body,
     tick_interval, walls_wrap, Meatball, Mover, Snack, VersusStep, ACTIVE_MEATBALL_COUNT,
 };
-use crate::types::Direction;
+use crate::types::{Direction, Gulp};
 
 pub(crate) const BOARD: Board = Board::PARTY;
 /// The wait before the dogs run, to find your own.
@@ -56,6 +56,8 @@ pub(crate) struct PartyDog {
     pub(crate) turns: VecDeque<Direction>,
     /// How long it is, or was when it went out.
     pub(crate) length: usize,
+    /// The bites still going down it.
+    pub(crate) gulps: Vec<Gulp>,
 }
 
 impl PartyDog {
@@ -110,7 +112,7 @@ impl Party {
             .map(|(index, &seat)| {
                 let (head, direction) = start(start_slot(index, seats.len(), match_number));
                 let cells = starting_body(head, direction, START_LENGTH).into();
-                PartyDog { seat, cells, direction, turns: VecDeque::new(), length: START_LENGTH }
+                PartyDog { seat, cells, direction, turns: VecDeque::new(), length: START_LENGTH, gulps: Vec::new() }
             })
             .collect();
         let occupied: Vec<IVec2> = dogs
@@ -158,8 +160,9 @@ impl Party {
         }
         self.until_step -= seconds;
         while self.until_step <= 0.0 && self.winners.is_none() {
+            let step_time = self.seconds + self.until_step;
             self.until_step += tick_interval(self.chaos, self.eaten) * STEP_SLOWDOWN;
-            self.advance(&mut events);
+            self.advance(step_time, &mut events);
             self.judge();
         }
         events
@@ -170,7 +173,8 @@ impl Party {
         self.seconds >= PARTY_GROWTH_AFTER_SECONDS + READY_SECONDS && self.steps.is_multiple_of(STEPS_PER_GROWTH)
     }
 
-    fn advance(&mut self, events: &mut Vec<PartyEvent>) {
+    /// One grid step, due at `step_time` on the match's clock.
+    fn advance(&mut self, step_time: f32, events: &mut Vec<PartyEvent>) {
         self.steps += 1;
         let grows = self.growing();
         let running: Vec<usize> = (0..self.dogs.len()).filter(|&index| self.dogs[index].is_running()).collect();
@@ -208,8 +212,13 @@ impl Party {
                 }
                 VersusStep::Died(_) => self.send_out(index, events),
             }
-            if self.dogs[index].is_running() {
-                self.dogs[index].length = self.dogs[index].cells.len();
+            let dog = &mut self.dogs[index];
+            if dog.is_running() {
+                dog.length = dog.cells.len();
+                carry_gulps(&mut dog.gulps, dog.length);
+                if matches!(step, VersusStep::Ate(_)) {
+                    dog.gulps.push(Gulp { start: 0, eaten_at: step_time });
+                }
             }
         }
         self.lay_snacks();
@@ -219,6 +228,7 @@ impl Party {
         if let Some(&head) = self.dogs[index].cells.front() {
             self.dogs[index].cells.clear();
             self.dogs[index].turns.clear();
+            self.dogs[index].gulps.clear();
             events.push(PartyEvent::Out { dog: index, head });
         }
     }

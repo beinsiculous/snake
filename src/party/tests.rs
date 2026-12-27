@@ -185,6 +185,59 @@ fn a_pause_offers_no_outfits_and_everyone_keeps_the_plain_art() {
     assert!(!harness.game().wardrobe.as_ref().expect("the outfits load").is_open());
 }
 
+/// Whether dog `index` shows a bite going down it.
+fn gulping(harness: &GameHarness<SnakeGame>, index: usize) -> bool {
+    let game = harness.game();
+    let map = game.party.playing.as_ref().expect("a match is on").cast.dogs[index];
+    let clips = &game.sheets.plain_dogs[index % 2].clips;
+    harness.world().get::<Tilemap>(map).expect("drawn").tiles.iter().any(|&tile| {
+        clips.iter().any(|(name, clip)| name.starts_with("gulp_") && clip.frame_indices.iter().any(|&frame| frame + 1 == tile))
+    })
+}
+
+#[test]
+fn a_bite_goes_down_the_dog_that_ate_it_and_goes_with_the_dog() {
+    let mut harness = in_a_match(&[1, 2]);
+    harness.steps(190, FRAME);
+    let head = rules(&mut harness).dogs[1].cells[0];
+    let ahead = head + rules(&mut harness).dogs[1].direction.delta();
+    rules(&mut harness).snacks = vec![PartySnack { cell: ahead, snack: crate::gameplay::Snack::Pretzel }];
+    let mut seen = 0;
+    for _ in 0..60 {
+        harness.step(FRAME, &[]);
+        assert!(!gulping(&harness, 0) && !gulping(&harness, 2), "only the dog that ate");
+        seen += usize::from(gulping(&harness, 1));
+        if seen == 3 {
+            rules(&mut harness).dogs[1].cells.clear();
+            rules(&mut harness).dogs[1].gulps.clear();
+            harness.step(FRAME, &[]);
+            assert!(!gulping(&harness, 1), "out of the match, it takes the bite along");
+            return;
+        }
+    }
+    panic!("no bite went down it");
+}
+
+#[test]
+fn the_winner_swallows_the_bite_it_took_as_the_other_dog_went_out() {
+    let mut harness = in_a_match(&[1]);
+    let party = rules(&mut harness);
+    let ahead = party.dogs[0].cells[0] + party.dogs[0].direction.delta();
+    party.snacks = vec![PartySnack { cell: ahead, snack: crate::gameplay::Snack::Pretzel }];
+    // The other faces the wall it stands at.
+    party.dogs[1].cells = [IVec2::new(0, 3), IVec2::new(1, 3), IVec2::new(2, 3)].into();
+    party.dogs[1].direction = Direction::Left;
+    while rules(&mut harness).winners.is_none() {
+        harness.step(FRAME, &[]);
+    }
+    assert_eq!(rules(&mut harness).winners, Some(vec![0]));
+    let head = rules(&mut harness).dogs[0].cells[0];
+    assert_eq!(head, ahead);
+    let shown = (0..40).filter(|_| { harness.step(FRAME, &[]); gulping(&harness, 0) }).count();
+    assert!(shown > 5, "it goes down on the result screen: {shown}");
+    assert_eq!(rules(&mut harness).dogs[0].cells[0], head, "and the dog stands still");
+}
+
 #[test]
 fn a_badge_floats_over_its_dog_in_a_small_window_too() {
     let mut harness = in_a_match(&[1, 2]);

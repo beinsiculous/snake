@@ -54,13 +54,13 @@ const fn whole_cell(cell: Vec2) -> (Vec2, Vec2) {
 
 /// The starting grilled coat defines the grid shared by both dogs.
 pub(crate) const FRANK: SheetSpec = SheetSpec {
-    path: "sprites/ai_frank_grill.png",
+    path: "sprites/ai_frank_grill_overhead_3d.png",
     cell: DOG_CELL,
     bounds: whole_cell(DOG_CELL),
 };
 /// The second coat can be worn by either seat.
 pub(crate) const FRANK_PLAYER_TWO: SheetSpec = SheetSpec {
-    path: "sprites/ai_frank_smoked.png",
+    path: "sprites/ai_frank_smoked_overhead_3d.png",
     cell: DOG_CELL,
     bounds: whole_cell(DOG_CELL),
 };
@@ -94,6 +94,12 @@ pub(crate) const KITCHEN_WALL: SheetSpec = SheetSpec {
 pub(crate) const SNACK_IDLE: &str = "idle";
 pub(crate) const SNACK_COLLECT: &str = "collect";
 pub(crate) const FLOOR_CLIP: &str = "idle";
+
+/// How long a swallowed bite takes from one piece of a dog to the next: five frames of the
+/// sheet's `gulp_*` clips, which is what carries the lump over the join.
+pub(crate) const GULP_SECONDS_PER_PIECE: f32 = 0.15;
+/// How long one piece's `gulp_*` clip runs, its nine frames.
+pub(crate) const GULP_CLIP_SECONDS: f32 = 0.27;
 
 // --- draw depths -------------------------------------------------------------------
 // One depth per sheet: the renderer draws each sheet's sprites as one batch, ordered by

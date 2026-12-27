@@ -11,7 +11,7 @@ use glam::IVec2;
 
 use crate::constants::*;
 use crate::board::Board;
-use crate::types::{DeathCause, Direction, GameResult};
+use crate::types::{DeathCause, Direction, GameResult, Gulp};
 
 /// What one single-player grid step did. The caller turns this into
 /// entities/effects.
@@ -216,6 +216,31 @@ impl Piece {
             Piece::Corner(VerticalEdge::South, HorizontalEdge::East) => "corner_south_east",
         }
     }
+}
+
+/// The clip that carries a bite through `piece`, and whether it plays forwards for one that comes
+/// in from the side `toward_head`. The clips run west to east, south to north, and from the first
+/// edge in a corner's name to the second. `None` for a head or a tail, which have no such clip.
+pub(crate) fn gulp_clip(piece: Piece, toward_head: Direction) -> Option<(&'static str, bool)> {
+    let clip = match piece {
+        Piece::Head(_) | Piece::Tail(_) => return None,
+        Piece::Straight(Axis::Horizontal) => return Some(("gulp_horizontal", toward_head == Direction::Left)),
+        Piece::Straight(Axis::Vertical) => return Some(("gulp_vertical", toward_head == Direction::Down)),
+        Piece::Corner(VerticalEdge::South, HorizontalEdge::West) => "gulp_south_west",
+        Piece::Corner(VerticalEdge::North, HorizontalEdge::West) => "gulp_north_west",
+        Piece::Corner(VerticalEdge::North, HorizontalEdge::East) => "gulp_north_east",
+        Piece::Corner(VerticalEdge::South, HorizontalEdge::East) => "gulp_south_east",
+    };
+    Some((clip, matches!(toward_head, Direction::Up | Direction::Down)))
+}
+
+/// Take a dog's bites along on a step it has just made: every cell is one further from its head. A
+/// bite whose first cell is now the tail, of a body of `length`, has nowhere left to go.
+pub(crate) fn carry_gulps(gulps: &mut Vec<Gulp>, length: usize) {
+    gulps.retain_mut(|gulp| {
+        gulp.start += 1;
+        gulp.start + 1 < length
+    });
 }
 
 /// The clip a dead dog's head plays, facing the way its head piece faces.

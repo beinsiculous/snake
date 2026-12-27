@@ -66,6 +66,7 @@ impl SnakeGame {
 
             self.tick_timer -= ctx.delta_time;
             while self.tick_timer <= 0.0 && self.state == GameState::Playing {
+                self.step_time = self.play_time + self.tick_timer;
                 self.tick_timer += tick_interval(self.chaos_mode, self.total_foods_eaten());
                 self.advance(ctx);
             }
@@ -117,7 +118,7 @@ impl SnakeGame {
         for snake in &self.snakes {
             let sheet = self.sheets.dog(snake.dog);
             if let Some(map) = world.get_mut::<Tilemap>(snake.map) {
-                retile_dog(Board::CLASSIC, map, sheet, &snake.cells, self.play_time, snake.death_time);
+                retile_dog(Board::CLASSIC, map, sheet, &snake.cells, self.play_time, snake.death_time, &snake.gulps);
             }
         }
     }
@@ -213,6 +214,10 @@ impl SnakeGame {
             walls_wrap(self.chaos_mode),
         );
 
+        if !matches!(outcome, StepOutcome::Died(_)) {
+            let snake = &mut self.snakes[0];
+            carry_gulps(&mut snake.gulps, snake.cells.len());
+        }
         match outcome {
             StepOutcome::Moved => {}
             StepOutcome::Ate(cell) => self.eat_food(ctx, 0, cell),
@@ -248,6 +253,9 @@ impl SnakeGame {
                 VersusStep::Ate(head) => snake.cells.push_front(head),
                 VersusStep::Died(_) => snake.alive = false,
             }
+            if snake.alive {
+                carry_gulps(&mut snake.gulps, snake.cells.len());
+            }
         }
         for (i, step) in steps.iter().enumerate() {
             if let VersusStep::Ate(cell) = step {
@@ -266,6 +274,7 @@ impl SnakeGame {
     fn eat_food(&mut self, ctx: &mut GameContext, i: usize, cell: IVec2) {
         self.snakes[i].score += FOOD_POINTS;
         self.snakes[i].foods_eaten += 1;
+        self.snakes[i].gulps.push(Gulp { start: 0, eaten_at: self.step_time });
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         let pos = cell_to_world(cell);
@@ -334,6 +343,7 @@ impl SnakeGame {
         }
         self.tick_timer = tick_interval(self.chaos_mode, 0);
         self.play_time = 0.0;
+        self.step_time = 0.0;
 
         match self.mode {
             GameMode::SinglePlayer => {
@@ -385,7 +395,7 @@ impl SnakeGame {
     fn kill(&mut self, ctx: &mut GameContext, i: usize) {
         let snake = &mut self.snakes[i];
         snake.alive = false;
-        snake.death_time = Some(self.play_time);
+        snake.death_time = Some(self.step_time);
         let head_pos = cell_to_world(*snake.cells.front().expect("snake has a head"));
         let color = dog_art(snake.dog).burst_color;
         let theme = ChaosTheme::for_mode(self.chaos_mode);
