@@ -25,16 +25,16 @@ const COATS: [SheetLook; 2] = [
         choice: Choice::new("grill", "players.look.grill", "Grill marks"),
         bare: FRANK,
         gear: &[
-            (BOW, collar("sprites/ai_frank_grill_bow.png")),
-            (SPIKES, collar("sprites/ai_frank_grill_spikes.png")),
+            (BOW, collar("sprites/ai_frank_grill_bow_overhead_3d.png")),
+            (SPIKES, collar("sprites/ai_frank_grill_spikes_overhead_3d.png")),
         ],
     },
     SheetLook {
         choice: Choice::new("smoked", "players.look.smoked", "Smoke spots"),
         bare: FRANK_PLAYER_TWO,
         gear: &[
-            (BOW, collar("sprites/ai_frank_smoked_bow.png")),
-            (SPIKES, collar("sprites/ai_frank_smoked_spikes.png")),
+            (BOW, collar("sprites/ai_frank_smoked_bow_overhead_3d.png")),
+            (SPIKES, collar("sprites/ai_frank_smoked_spikes_overhead_3d.png")),
         ],
     },
 ];
@@ -238,7 +238,7 @@ fn each_preview_pose_draws_the_same_three_cells_as_the_moving_dog() {
             let body = cells.into();
             let death = (pose.id == "hurt").then_some(0.);
             for seconds in [0., 0.13, 0.24] {
-                retile_dog(Board::CLASSIC, &mut map, sheet, &body, seconds, death);
+                retile_dog(Board::CLASSIC, &mut map, sheet, &body, seconds, death, &[]);
                 let mut ui = UIContext::new();
                 ui.set_pixels_per_point(1.25);
                 preview(

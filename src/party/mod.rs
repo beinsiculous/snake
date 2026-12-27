@@ -166,6 +166,9 @@ impl SnakeGame {
     fn update_party_result(&mut self, ctx: &mut GameContext) {
         let input = MenuInput::read_local(ctx.input);
         let Some(playing) = &mut self.party.playing else { return };
+        // The dogs stand still, but the winner wags on and swallows its last bite.
+        self.play_time += ctx.delta_time;
+        playing.cast.follow(ctx.world, &self.sheets, &playing.rules, self.play_time);
         playing.seconds_since_result += ctx.delta_time;
         if playing.seconds_since_result < RESULT_SECONDS {
             return;

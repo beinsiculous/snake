@@ -34,6 +34,8 @@ fn dog_clips() -> Vec<&'static str> {
         }
     }
     clips.extend(directions.map(hurt_clip));
+    let gulps = ["horizontal", "vertical", "south_west", "north_west", "north_east", "south_east"];
+    clips.extend(gulps.map(|piece| -> &'static str { format!("gulp_{piece}").leak() }));
     clips.sort_unstable();
     clips.dedup();
     clips
@@ -42,13 +44,13 @@ fn dog_clips() -> Vec<&'static str> {
 #[test]
 fn every_clip_the_game_types_is_declared_by_its_sheet() {
     let dog_clips = dog_clips();
-    assert_eq!(dog_clips.len(), 18, "fourteen pieces and four hurts");
+    assert_eq!(dog_clips.len(), 24, "fourteen pieces, four hurts and six gulps");
     for spec in [&FRANK, &FRANK_PLAYER_TWO] {
         let sheet = sidecar(spec).sheet;
         for clip in &dog_clips {
             let declared = sheet.clips.iter().find(|(name, _)| name == clip);
             let declared = declared.unwrap_or_else(|| panic!("{} lacks {clip}", spec.path));
-            assert_eq!(declared.1.looping, !clip.starts_with("hurt_"), "{} {clip}: a hurt plays once", spec.path);
+            assert_eq!(declared.1.looping, !clip.starts_with("hurt_") && !clip.starts_with("gulp_"), "{} {clip}: a hurt and a gulp play once", spec.path);
         }
     }
     for spec in [&PRETZEL, &CHEESE_BITE, &BACON_BONE] {
@@ -132,7 +134,7 @@ fn a_turn_into_the_wall_holds_a_hurt_head_that_still_joins_its_neck() {
     assert_eq!(harness.game().snakes[0].direction, Direction::Up, "the turn was taken");
     assert_eq!(harness.game().snakes[0].cells.front(), Some(&head), "the fatal step moved nothing");
 
-    // Half a second of game over: the three 100 ms hurt frames play out and the last holds.
+    // Half a second of game over: the eight 45 ms hurt frames play out and the last holds.
     for _ in 0..30 {
         harness.step(FRAME, &[]);
     }
@@ -352,6 +354,8 @@ fn a_pellet_held_back_by_a_playing_collect_returns_once_the_collect_has_played_o
     harness.step(FRAME, &[]);
     assert_eq!(harness.game().foods.len(), 1, "the missing pellet is placed without another eat");
 }
+
+mod gulp;
 
 #[cfg(feature = "editor")]
 #[test]

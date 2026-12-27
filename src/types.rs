@@ -126,6 +126,8 @@ pub(crate) struct SnakeState {
     pub(crate) alive: bool,
     /// The match's play time when this dog died: its hurt clip plays from here.
     pub(crate) death_time: Option<f32>,
+    /// The bites still going down.
+    pub(crate) gulps: Vec<Gulp>,
 }
 
 impl SnakeState {
@@ -141,8 +143,19 @@ impl SnakeState {
             since_last_eat: 0.0,
             alive: true,
             death_time: None,
+            gulps: Vec::new(),
         }
     }
+}
+
+/// A bite going down a dog. It starts on the cell it was eaten on, which stays where it is while
+/// the dog runs on, so the lump rolls back over the floor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Gulp {
+    /// Where in the body the cell it was eaten on is by now, the head being 0.
+    pub(crate) start: usize,
+    /// The match's play time at the step that ate it.
+    pub(crate) eaten_at: f32,
 }
 
 /// An eaten snack's collect, still playing on the cell it was eaten from.
@@ -234,6 +247,8 @@ pub struct SnakeGame {
     pub(crate) tick_timer: f32,
     /// Seconds of match played, frozen only by the pause: it drives the wag and the hurt.
     pub(crate) play_time: f32,
+    /// The play time the running grid step was due at. A slow frame runs several, all before now.
+    pub(crate) step_time: f32,
 
     pub(crate) state: GameState,
     pub(crate) chaos_mode: ChaosMode,
@@ -269,6 +284,7 @@ impl Default for SnakeGame {
             collects: Vec::new(),
             tick_timer: 0.0,
             play_time: 0.0,
+            step_time: 0.0,
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,

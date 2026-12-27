@@ -1554,6 +1554,7 @@ dependencies = [
  "editor_integration",
  "engine_core",
  "glam 0.33.12",
+ "image",
  "log",
  "music_midi",
  "wasm-bindgen",

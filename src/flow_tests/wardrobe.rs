@@ -170,8 +170,8 @@ fn the_first_round_after_reload_uses_the_selected_dogs_without_visiting_players(
         assert_eq!(
             tiles.map(|handle| ctx.assets.texture_path(handle)),
             [
-                Some("sprites/ai_frank_smoked_spikes.png"),
-                Some("sprites/ai_frank_grill_bow.png")
+                Some("sprites/ai_frank_smoked_spikes_overhead_3d.png"),
+                Some("sprites/ai_frank_grill_bow_overhead_3d.png")
             ]
         );
     });

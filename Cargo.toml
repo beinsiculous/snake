@@ -20,6 +20,9 @@ editor_integration = { path = "../../insiculous_2d/crates/editor_integration", o
 glam = { version = "0.33.7", features = ["serde"] }
 
 [dev-dependencies]
+# Reads the synced dog's pixels, so the way a bite runs is checked against the art. The engine
+# already builds this version; the tests add no crate to the lockfile.
+image = { version = "0.25", default-features = false, features = ["png"] }
 engine_core = { path = "../../insiculous_2d/crates/engine_core", features = ["test-support"] }
 # The music tests read the committed song's sidecar and MIDI back.
 music_midi = { path = "../../insiculous_2d/crates/music_midi" }

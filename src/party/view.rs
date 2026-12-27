@@ -48,7 +48,7 @@ impl PartyCast {
     pub(super) fn follow(&mut self, world: &mut World, sheets: &Sheets, rules: &Party, play_time: f32) {
         for (index, dog) in rules.dogs.iter().enumerate() {
             if let Some(map) = world.get_mut::<Tilemap>(self.dogs[index]) {
-                retile_dog(BOARD, map, sheets.plain_dog(art(dog)), &dog.cells, play_time, None);
+                retile_dog(BOARD, map, sheets.plain_dog(art(dog)), &dog.cells, play_time, None, &dog.gulps);
             }
             if let Some(map) = world.get_mut::<Tilemap>(self.grounds[index]) {
                 map.tiles.fill(0);
