@@ -14,27 +14,22 @@ The same build runs in the browser at [beinsiculous.com/playground/bratdog/](htt
 
 Requires the engine checkout side by side: `../../insiculous_2d` (relative path dependency).
 
-## Players
+## Profile
 
-Play immediately as a guest or open **Players** on the title screen. Use
-the arrows and Enter or the D-pad and A to choose a seat, create a player,
-pick a look and **Apply**. You can type a name or choose letters on screen.
-Each local player can have a different name and outfit.
+The first match asks who is playing, one picture at a time: one to three letters, a
+color, a look, and what to wear. A player who is already saved goes straight into the match.
+Everything on screen calls you by your letters, in your color.
 
-P1 starts with grill marks and P2 with smoke spots. Either player can
-choose either coat. Dress it as a chili dog, a corn dog or a pig in a blanket,
-add a picnic bow or a spiked collar, or let your dog run bare. Mix them how you
-like. The costume continues around corners and grows with every snack.
+Pick either coat, then dress it as a chili dog, a corn dog or a pig in a
+blanket, add a picnic bow or a spiked collar, and try the pig ears. The costume
+continues around corners and grows with every snack.
 
-Pause with Escape, a controller’s Start button or **Menu** on a touch screen.
-Open **Players** to change gear mid-match.
-Choose **Cancel** to keep your previous look. **Animate** and **Step pose**
-let you inspect the outfit at your own pace. Change seats and names at the
-title screen.
+Choose **Profile** on the title screen or in the pause menu to change any of it. New
+letters show from the next match. Nothing needs a keyboard, but you can type your letters.
 
-Named players save locally for this game. Guest outfits last for the session.
-If the game reports **Session only**, your changes will last until you leave.
-Everyone on the device shares scores and achievements.
+On the site a player belongs to your site profile and follows you from game to game. The
+desktop game keeps its own. If the game says **Session only**, changes last until you
+leave. Everyone on the device shares scores and achievements.
 
 ## Controls
 
@@ -52,7 +47,7 @@ Bindings live in `saves/input_settings.json` (created on first run, hand-editabl
 | Menu navigation | W/S | Arrow Up/Down | D-pad (any pad) |
 | Collider debug overlay | F1 | — | — |
 
-In **1 Player** mode Frank listens to *both* control sets — WASD, arrows, and either gamepad all steer him. In **2 Player Versus**, P1 and P2 follow the numbers beside their dogs.
+In **1 Player** mode Frank listens to *both* control sets — WASD, arrows, and either gamepad all steer him. In **2 Player Versus**, each player follows the letters beside their dog.
 
 ## Mechanics
 

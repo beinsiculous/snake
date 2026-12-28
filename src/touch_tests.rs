@@ -15,7 +15,7 @@ fn the_touch_title_explains_versus_and_opens_players() {
         let mut harness = title_harness();
         harness.use_phone(screen);
         harness.steps(3, FRAME);
-        assert!(harness.draws_text("Versus (P2 on pad or keys)"));
+        assert!(harness.draws_text("Versus (2nd on pad or keys)"));
         let players = harness.context(|game, ctx| {
             let panel = title_layout(
                 "",

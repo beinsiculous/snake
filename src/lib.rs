@@ -101,6 +101,10 @@ impl Game for SnakeGame {
         achievements::register_all(achievements);
     }
 
+    fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
+        wardrobe::listing()
+    }
+
     fn init(&mut self, ctx: &mut GameContext) {
         // Resolve against the configured asset base so the same relative
         // path works natively (game dir) and on the web (VFS keys).
@@ -152,6 +156,8 @@ impl Game for SnakeGame {
             if self.pause.is_active() {
                 ctx.time_scale = self.pause.time_scale();
             }
+            // The last press on the creator starts the match, whose pieces were hidden until now.
+            self.update_entity_visibility(ctx);
             self.draw_ui(ctx);
             return;
         }

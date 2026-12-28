@@ -40,7 +40,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::TwoPlayerVersus => "2 Player Versus",
         TitleItem::Party => "Party (2-8 Dogs)",
         TitleItem::Achievements => "Achievements",
-        TitleItem::Players => "Players",
+        TitleItem::Players => "Profile",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -184,7 +184,7 @@ impl SnakeGame {
             // Mirror the runtime selection into the engine context so any
             // code reading ctx.chaos_mode agrees with self.chaos_mode.
             ctx.chaos_mode = self.chaos_mode;
-            self.start_game(ctx);
+            self.start_when_players_are_ready(ctx);
         }
     }
 }

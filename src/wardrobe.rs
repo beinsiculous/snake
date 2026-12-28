@@ -9,7 +9,7 @@ use crate::{
 };
 use engine_core::{
     players::{GearSlot, Outfit, Roster, Seat},
-    players_menu::{matching_sheet, Base, Choice, Entry, GearRules, Preview, Slot, Wardrobe},
+    players_menu::{matching_sheet, Base, Choice, Entry, GearRules, ListedCell, ListedGear, ListedLayer, ListedLook, Preview, Slot, Wardrobe, WardrobeListing},
     prelude::*,
 };
 use glam::IVec2;
@@ -44,7 +44,7 @@ const GEAR: [Choice; 6] = [
 const SLOTS: [Slot; 3] = [
     Slot { worn_on: GearSlot::Body, name: Choice::new("body", "players.slot.body", "Costume"), gear: &["chili", "corn", "blanket"] },
     Slot { worn_on: GearSlot::Neck, name: Choice::new("neck", "players.slot.neck", "Collar"), gear: &["bow", "spikes"] },
-    Slot { worn_on: GearSlot::Head, name: Choice::new("head", "players.slot.head", "Head"), gear: &["pig"] },
+    Slot { worn_on: GearSlot::Head, name: Choice::new("head", "players.slot.head", "Ears"), gear: &["pig"] },
 ];
 const RULES: GearRules = GearRules { slots: &SLOTS, clashes: &[] };
 /// The most a dog can wear at once.
@@ -53,8 +53,9 @@ pub(crate) const WORN_LAYERS: usize = SLOTS.len();
 const LAID: [GearSlot; WORN_LAYERS] = [GearSlot::Body, GearSlot::Neck, GearSlot::Head];
 
 const POSES: [Choice; 6] = [
-    Choice::new("wag", "players.pose.wag", "Wag"),
+    // The player screens show the first: round a corner he fills a square box.
     Choice::new("turn", "players.pose.turn", "Turn"),
+    Choice::new("wag", "players.pose.wag", "Wag"),
     Choice::new("up", "players.pose.up", "Run up"),
     Choice::new("down", "players.pose.down", "Run down"),
     Choice::new("back", "players.pose.back", "Run back"),
@@ -63,6 +64,26 @@ const POSES: [Choice; 6] = [
 
 fn gear_path(coat: &str, piece: &str) -> String {
     format!("sprites/ai_frank_{coat}_gear_{piece}_3d.png")
+}
+
+/// Every coat and piece, pictured on a dog who turns a corner: head, middle and tail.
+pub(crate) fn listing() -> WardrobeListing {
+    let looks = COATS.iter().map(|(choice, spec)| {
+        let layer = |piece| ListedLayer { sheet: gear_path(choice.id, piece), corner: [0, 0], dyes: Vec::new() };
+        ListedLook {
+            choice: *choice,
+            sheet: spec.path.to_owned(),
+            bare: None,
+            usual: Vec::new(),
+            gear: GEAR.iter().map(|gear| (*gear, ListedGear::Layer(layer(gear.id)))).collect(),
+        }
+    });
+    let cells = sample(Seat::One, "turn");
+    let (left, top) = (cells.map(|cell| cell.x).into_iter().min(), cells.map(|cell| cell.y).into_iter().max());
+    let cells = cells.into_iter().zip(sample_pieces(&cells)).filter_map(|(cell, piece)| {
+        Some(ListedCell { clip: piece?.clip().to_owned(), place: [(cell.x - left?) as u32, (top? - cell.y) as u32] })
+    });
+    WardrobeListing { looks: looks.collect(), cells: cells.collect(), rules: RULES }
 }
 
 /// Whether the game still starts without `path`: the first bare coat is all it needs.
@@ -99,7 +120,7 @@ pub(crate) fn load(ctx: &mut GameContext, reference: &SpriteSheet) -> Wardrobe<D
     let roster = if cfg!(any(test, feature = "editor")) || !ctx.settings.has_game_slot() {
         Roster::default()
     } else {
-        Roster::for_game("bratdog")
+        Roster::for_player_profiles("bratdog")
     };
     load_coats(ctx, reference, roster)
 }
@@ -113,6 +134,7 @@ pub(crate) fn load_coats(
     Wardrobe::load_with_rules(roster, bases, &POSES, RULES, |outfit| dressed(ctx.assets, reference, outfit))
         .expect("the default grill coat")
         .with_guest_base(Seat::Two, COATS[1].0)
+        .with_codes()
 }
 
 fn sample(seat: Seat, pose: &str) -> [IVec2; 3] {
@@ -129,6 +151,14 @@ fn sample(seat: Seat, pose: &str) -> [IVec2; 3] {
     };
     let tail = if pose == "turn" { -forward } else { -head };
     [head, IVec2::ZERO, tail]
+}
+
+/// The piece each cell of a sample dog shows, head first.
+fn sample_pieces(cells: &[IVec2; 3]) -> [Option<Piece>; 3] {
+    [0, 1, 2].map(|index: usize| {
+        let neck = index.checked_sub(1).map(|other| cells[other]);
+        piece_on(Board::CLASSIC, neck, cells[index], cells.get(index + 1).copied())
+    })
 }
 
 pub(crate) fn preview(ui: &mut UIContext, preview: Preview<'_>, look: &DogLook) {
@@ -157,6 +187,13 @@ pub(crate) fn portrait(
     });
 }
 
+/// A hair inside a cell. His art runs to the cell's edge, and where the picture is scaled by a
+/// fraction the edge of a tile can fall between two pixels and show a row of the next cell.
+fn inside([left, top, width, height]: [f32; 4]) -> [f32; 4] {
+    const HAIR: f32 = 1.0 / 1024.0;
+    [left + width * HAIR, top + height * HAIR, width * (1.0 - 2.0 * HAIR), height * (1.0 - 2.0 * HAIR)]
+}
+
 fn draw_dog(
     ui: &mut UIContext,
     bounds: Rect,
@@ -183,10 +220,10 @@ fn draw_dog(
     let pitch = (size * density).floor() / density;
     let origin = bounds.center() - dimensions * pitch * 0.5;
     let origin = (origin * density).round() / density;
+    let pieces = sample_pieces(&cells);
     let drawn = [0, 1, 2].map(|index: usize| {
         let cell = cells[index];
-        let neck = index.checked_sub(1).map(|other| cells[other]);
-        let piece = piece_on(Board::CLASSIC, neck, cell, cells.get(index + 1).copied())?;
+        let piece = pieces[index]?;
         let clip = match piece {
             Piece::Head(facing) if pose == "hurt" => hurt_clip(facing),
             _ => piece.clip(),
@@ -202,7 +239,7 @@ fn draw_dog(
     // One sheet at a time, as the maps are laid.
     for sheet in std::iter::once(&look.coat).chain(&look.worn) {
         for (frame, bounds) in drawn.into_iter().flatten() {
-            ui.image_region(bounds, sheet.texture.id, Color::WHITE, sheet.grid.uv_rect(frame));
+            ui.image_region(bounds, sheet.texture.id, Color::WHITE, inside(sheet.grid.uv_rect(frame)));
         }
     }
 }
@@ -215,6 +252,26 @@ impl SnakeGame {
     pub(crate) fn open_players(&mut self, ctx: &mut GameContext, entry: Entry) {
         if let Some(players) = &mut self.wardrobe {
             players.open(ctx, entry);
+        }
+    }
+
+    /// Start the chosen mode, first asking whoever has no code or color yet. A party asks nobody.
+    pub(crate) fn start_when_players_are_ready(&mut self, ctx: &mut GameContext) {
+        let humans = self.human_seats();
+        let is_party = self.mode == GameMode::Party;
+        if is_party || self.wardrobe.as_mut().is_none_or(|players| players.ready_to_play(ctx, humans)) {
+            self.start_game(ctx);
+        }
+    }
+
+    /// Seat the players of the match that is starting, as their own dogs.
+    pub(crate) fn seat_players(&mut self, ctx: &mut GameContext) {
+        let humans = self.human_seats();
+        if let Some(players) = &mut self.wardrobe {
+            players.begin_match(ctx, humans);
+            for (index, look) in self.sheets.dogs.iter_mut().enumerate() {
+                look.clone_from(players.equipped(index));
+            }
         }
     }
 
@@ -235,6 +292,9 @@ impl SnakeGame {
                 }
                 crate::body::dress(ctx.world, snake.map, &snake.worn_maps, look);
             }
+        }
+        if update.begin {
+            self.start_game(ctx);
         }
         update.consumed
     }
@@ -327,7 +387,7 @@ fn each_preview_pose_draws_the_same_three_cells_as_the_moving_dog() {
                     };
                     let tile = map.tiles[Board::CLASSIC.tile_slot(cell)];
                     assert_eq!(*texture_id, sheet.texture.id);
-                    assert_eq!(*texture_region, sheet.grid.uv_rect(tile - 1));
+                    assert_eq!(*texture_region, inside(sheet.grid.uv_rect(tile - 1)));
                     if cell == cells[1] {
                         middle = bounds.center();
                     }

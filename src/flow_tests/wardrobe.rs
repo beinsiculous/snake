@@ -1,5 +1,9 @@
 //! A real snack, a buffered turn, and a head-on collision around two pause edits.
 use super::*;
+use engine_core::{
+    players::{Outfit, Roster, Seat},
+    test_support::{zap_and_boo, SavedPlayers},
+};
 use KeyCode::*;
 
 type Run = GameHarness<SnakeGame>;
@@ -27,34 +31,20 @@ fn sheets(run: &Run, index: usize) -> Vec<u32> {
     drawn
 }
 
-/// Change the first row of gear, the costume, in the pause menu.
-fn change_costume(run: &mut Run, index: usize, change: KeyCode, apply: bool) {
-    run.tap(Escape);
-    run.tap(ArrowDown);
-    run.tap(Enter);
+/// From a match, pause and pick from a player's Profile screen.
+fn change(run: &mut Run, index: usize, picks: &[[&str; 2]]) {
+    for key in [Escape, ArrowDown, Enter] {
+        run.tap(key);
+    }
     assert!(run.game().wardrobe.as_ref().unwrap().is_open());
-    let versus = run.game().mode == GameMode::TwoPlayerVersus;
-    if versus {
-        if index == 1 {
-            run.tap(ArrowRight);
-        }
-        run.tap(ArrowDown);
-    }
-    run.tap(ArrowDown);
-    run.tap(change);
-    if apply {
-        for _ in 0..3 + usize::from(versus) {
-            run.tap(ArrowUp);
-        }
-        run.tap(Enter);
-        if run.game().wardrobe.as_ref().unwrap().is_open() {
-            run.tap(Enter);
-        }
-    } else {
-        run.tap(Escape);
-    }
+    let seat = (run.game().mode == GameMode::TwoPlayerVersus).then_some([Seat::One, Seat::Two][index]);
+    run.dress_on_player_screen(seat, picks);
     assert!(run.game().pause.is_active());
     assert!(!run.game().wardrobe.as_ref().unwrap().is_open());
+}
+
+fn with_players(run: &mut Run, roster: Roster) {
+    run.context(|game, ctx| game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.dogs[0].coat, roster)));
 }
 
 #[test]
@@ -86,7 +76,7 @@ fn a_costume_preserves_the_tiles_and_turn_buffer_and_the_next_snack_grows_the_sa
     let before = state(&run);
     assert_eq!(before.3.front(), Some(&Direction::Up));
     let bare = sheets(&run, 0);
-    change_costume(&mut run, 0, ArrowRight, true);
+    change(&mut run, 0, &[["Costume", "Chili dog"]]);
     assert_eq!(state(&run), before);
     let tied = sheets(&run, 0);
     assert_ne!(tied, bare);
@@ -98,10 +88,7 @@ fn a_costume_preserves_the_tiles_and_turn_buffer_and_the_next_snack_grows_the_sa
     assert_eq!(dog.foods_eaten, 1);
     assert_eq!(dog.score, 10);
     assert_eq!(sheets(&run, 0), tied);
-    change_costume(&mut run, 0, ArrowLeft, false);
-    assert_eq!(sheets(&run, 0), tied);
-    run.tap(Escape);
-    change_costume(&mut run, 0, ArrowLeft, true);
+    change(&mut run, 0, &[["Costume", "None"]]);
     assert_eq!(sheets(&run, 0), bare);
 }
 
@@ -112,10 +99,10 @@ fn both_coats_follow_their_own_hurt_clock_and_survive_a_fresh_round() {
     let bare = sheets(&run, 0);
     let spots = sheets(&run, 1);
     assert_ne!(bare, spots);
-    change_costume(&mut run, 0, ArrowRight, true);
+    change(&mut run, 0, &[["Costume", "Chili dog"]]);
     assert_eq!(sheets(&run, 1), spots);
     run.tap(Escape);
-    change_costume(&mut run, 1, ArrowLeft, true);
+    change(&mut run, 1, &[["Costume", "Corn dog"]]);
     let dressed = [0, 1].map(|index| sheets(&run, index));
     assert_ne!(dressed[0], dressed[1]);
     assert!(!dressed.contains(&bare) && !dressed.contains(&spots));
@@ -164,7 +151,7 @@ fn both_coats_follow_their_own_hurt_clock_and_survive_a_fresh_round() {
 
 #[test]
 fn the_first_round_after_reload_uses_the_selected_dogs_without_visiting_players() {
-    use engine_core::players::{GearSlot, Outfit, Roster, Seat};
+    use engine_core::players::GearSlot;
     let mut run = title_harness();
     let mut roster = Roster::default();
     let mut draft = roster.players().clone();
@@ -203,20 +190,11 @@ fn the_first_round_after_reload_uses_the_selected_dogs_without_visiting_players(
 #[cfg(not(feature = "editor"))]
 fn the_panel_clears_the_ring_and_both_numbers_follow_matching_dogs_when_resized() {
     let mut run = harness(GameMode::TwoPlayerVersus, ChaosMode::Normal);
+    change(&mut run, 1, &[["Look", "Grill marks"]]);
     run.tap(Escape);
-    for key in [
-        ArrowDown, Enter, ArrowRight, ArrowDown, ArrowRight, ArrowUp, ArrowUp, ArrowUp, Enter,
-        Enter, Escape,
-    ] {
-        run.tap(key);
-    }
     assert!(!run.game().pause.is_active());
     assert_eq!(sheets(&run, 0), sheets(&run, 1));
-    for (size, labels) in [
-        (Vec2::new(640., 480.), ["1", "2"]),
-        (Vec2::new(400., 300.), ["1", "2"]),
-        (Vec2::new(WIN_W, WIN_H), ["P1", "P2"]),
-    ] {
+    for size in [Vec2::new(640., 480.), Vec2::new(400., 300.), Vec2::new(WIN_W, WIN_H)] {
         run.set_window_size(size);
         run.step(FRAME, &[]);
         let ring_top = run.context(|_, ctx| {
@@ -239,7 +217,7 @@ fn the_panel_clears_the_ring_and_both_numbers_follow_matching_dogs_when_resized(
             })
             .unwrap();
         assert!(panel.bottom() <= ring_top && panel.height >= 18.);
-        for label in labels {
+        for label in ["P1", "P2"] {
             assert!(
                 run.ui_commands().iter().any(|command| {
                     matches!(command, DrawCommand::Text {data, ..} if data.text == label)
@@ -248,4 +226,78 @@ fn the_panel_clears_the_ring_and_both_numbers_follow_matching_dogs_when_resized(
             );
         }
     }
+}
+
+#[test]
+fn a_first_match_waits_for_the_creator_and_saved_players_just_load() {
+    let saved = SavedPlayers::new("bratdog");
+    let launch = || {
+        let mut run = title_harness();
+        with_players(&mut run, saved.roster());
+        for key in [ArrowDown, Enter, Enter] {
+            run.tap(key);
+        }
+        run
+    };
+    let mut run = launch();
+    assert!(run.player_screen_is_open());
+    assert!(matches!(run.game().state, GameState::ModeSelect { .. }));
+    run.tap(Escape);
+    assert!(matches!(run.game().state, GameState::ModeSelect { .. }), "leaving starts nothing");
+    run.tap(Enter);
+    assert!(run.press_through_the_creator() > 2);
+    assert_eq!(run.game().state, GameState::Playing);
+    assert_eq!(launch().game().state, GameState::Playing);
+}
+
+#[test]
+fn players_go_by_their_codes_and_colors_on_every_screen() {
+    let mut run = title_harness();
+    with_players(&mut run, zap_and_boo([Outfit::new("smoked", None), Outfit::new("grill", None)]));
+    run.step(FRAME, &[]);
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+    for key in [ArrowDown, Enter, Enter] {
+        run.tap(key);
+    }
+    for label in ["ZAP", "BOO", "ZAP  0  LEN 3", "BOO  0  LEN 3"] {
+        assert!(run.draws_text(label), "{label}");
+    }
+    assert_eq!(run.context(|_, ctx| ctx.identities.color(PlayerId::P2).id()), "mint");
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+    run.game_mut().state = GameState::GameOver { result: GameResult::Draw };
+    run.step(FRAME, &[]);
+    assert!(run.draws_text("ZAP 0    -    BOO 0"));
+    run.game_mut().state = GameState::GameOver {
+        result: GameResult::Winner { player: 2, loser_cause: DeathCause::Wall },
+    };
+    run.step(FRAME, &[]);
+    assert!(run.draws_text("BOO WINS"));
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+}
+
+#[test]
+fn everything_listed_can_be_worn() {
+    let listing = SnakeGame::default().list_wardrobe();
+    assert_eq!(listing.looks.len(), 2);
+    let mut run = title_harness();
+    run.context(|game, ctx| game.open_players(ctx, engine_core::players_menu::Entry::Title));
+    run.step(FRAME, &[]);
+    run.choose_on_player_screen("Continue");
+    for look in &listing.looks {
+        run.choose_on_player_screen("Look");
+        run.choose_on_player_screen(look.choice.label);
+        for (gear, _) in &look.gear {
+            let slot = listing.rules.slots.iter().find(|slot| slot.gear.contains(&gear.id)).expect("a slot");
+            run.choose_on_player_screen(slot.name.label);
+            run.choose_on_player_screen(gear.label);
+        }
+    }
+}
+
+#[test]
+fn the_wardrobe_the_site_reads_can_be_written() {
+    let folder = std::env::temp_dir().join(format!("snake-wardrobe-{}", std::process::id()));
+    let written = SnakeGame::default().list_wardrobe().write(&folder.join("wardrobe.json"), &crate::test_support::asset_base(), &Strings::default());
+    std::fs::remove_dir_all(&folder).ok();
+    written.expect("every listed sheet and clip");
 }

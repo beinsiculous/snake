@@ -23,16 +23,19 @@ floor each is a `Tilemap` just over the dog's own, and `body::dress` copies the
 dog's tiles into it. A change of clothes preserves the cells, buffered turns and
 next tick. The preview and HUD use the same head, corner and tail clips as the board. Check
 the joins as a dog turns and the still tail when the head is hurt.
-`player_labels.rs` keeps seat numbers beside the heads and off the snacks.
+`player_labels.rs` keeps each player's letters beside the heads and off the snacks.
 
-The title menu allows changes to both seats. Pause allows outfit changes for
-active local players. Run the engine wardrobe update before handling game
-input and keep the pause clock stopped while editing. Names come from
-`Wardrobe::label`, which hides them while a Party Room shares the screen.
-Keep seat numbers visible even when names are hidden. The editor uses a
-temporary roster. Browser profiles live in `beinsiculous.games.bratdog.players`
-and native profiles in `bratdog.players.json`. Scores and achievements
-stay in the existing device slots.
+The engine's creator (`players_menu::Wardrobe`, `with_codes`) asks for letters, a color, a look
+and gear before a profile's first match: `start_when_players_are_ready` stands between the menu and
+the match, and `update.begin` starts it once everybody is ready. Pause changes the looks of local
+players in the current mode, and a new code waits for the next match (`begin_match`). The engine
+filters out remote seats. Run the wardrobe update before handling game input and keep the pause
+clock stopped while editing. Call a player by `ctx.identities.label` and `.color`, never by a seat
+number. `Wardrobe::label` is the longer name beside it, hidden while a Party Room shares the
+screen. The editor uses a temporary roster. On the site players live on the site's profile, and
+those saved before that in `beinsiculous.games.bratdog.players` are only read. A native build keeps
+`bratdog.players.json`. `list_wardrobe` lists the same looks for the site's player page. Scores and
+achievements stay in the existing device slots.
 
 ## Architecture
 
@@ -96,7 +99,7 @@ Still open: **Frank's final name** (a working name, Jesse's to settle), and **th
 - **One rule resolves every tick**: `resolve_step` takes any number of dogs from the board as it stood, and `resolve_versus_step` is its two-dog case. No dog is moved before another is judged.
 - **Growth is known before the collisions**: on a step where every dog grows, a tail does not move away and is solid.
 - **Who holds a seat comes from the engine's `PartySeats`**, never from who is pressing something. A leaver goes out after the grace; an arrival waits for the next match.
-- **A party wears no outfits.** Its dogs draw from `Sheets::plain_dogs`, and its pause menu has no Players row: color and number tell eight dogs apart. Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
+- **A party wears no outfits.** Its dogs draw from `Sheets::plain_dogs`, and its pause menu has no Profile row: color and number tell eight dogs apart. Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
 - Dogs are told apart by the colored ground under them and a numbered badge, because there is art for two.
 - **Only the host's machine moves the lobby and the result screen.** The classic modes and the title hear the first two seats (`CLASSIC_SEATS`). No achievement or score comes from a party.
 
@@ -151,7 +154,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- `dev` of the site serves `/games/bratdog/v20/`, with the modelled Frank, so the
+- The build with the player creator is `/games/bratdog/v21/`, with the modelled Frank, so the
   next game build is v21. The next editor build uses `/playground/snake/v11/`;
   the site's editor is still v10, with the drawn one. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.

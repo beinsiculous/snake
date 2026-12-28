@@ -1,4 +1,4 @@
-//! Draw the full coat beside its name. Seat numbers track heads on the grid.
+//! Draw the full coat beside its name. Each player's letters track their dog's head on the grid.
 use crate::{
     board::Board,
     constants::{CELL_PX, GRID_ROWS, PLAYFIELD_OFFSET_Y, WALL_TILE_PX, WIN_H, WIN_W},
@@ -35,7 +35,7 @@ fn plate_size(camera: &Camera) -> Vec2 {
 fn plate(camera: &Camera, cell: IVec2) -> Rect {
     let mut world = cell_to_world(cell);
     let size = plate_size(camera);
-    // At the first and last row the number can sit on the wall, flush
+    // At the first and last row the letters can sit on the wall, flush
     // with the outside of the grid and still clear of both captions.
     let limit = (GRID_ROWS as f32 * CELL_PX + size.y / camera.zoom) * 0.5;
     world.y = world
@@ -57,7 +57,7 @@ impl SnakeGame {
     }
 
     /// Prefer an empty neighbour closer to this head than the other.
-    /// A boxed-in dog wears its number behind the head until a space opens.
+    /// A boxed-in dog wears its letters behind the head until a space opens.
     fn head_markers(&self, view: Rect, camera: &Camera) -> [Option<IVec2>; 2] {
         let mut marks = [None; 2];
         if self.mode != GameMode::TwoPlayerVersus {
@@ -128,23 +128,7 @@ impl SnakeGame {
             ctx.world.get::<Tilemap>(self.snakes[index].map)?;
             Some(plate(&camera, cell))
         });
-        if plate_size(&camera).x < PLATE_SIZE.x {
-            for (number, area) in ["1", "2"].into_iter().zip(marks) {
-                if let Some(bounds) = area {
-                    ctx.ui.rect(bounds, PANEL);
-                    ctx.ui.label_in_bounds_styled(
-                        number,
-                        bounds,
-                        TextAlign::Center,
-                        INK,
-                        bounds.height.min(15.),
-                        0.,
-                    );
-                }
-            }
-        } else {
-            markers::draw(ctx.ui, marks);
-        }
+        markers::draw_seats(ctx.ui, marks, ctx.identities);
         let height = bar_height(view, &camera);
         ctx.ui.rect(Rect::new(left, view.y, width, height), PANEL);
         let column = if self.mode == GameMode::SinglePlayer {
@@ -159,6 +143,11 @@ impl SnakeGame {
         let text_size = ctx.touch.hud_font_size(16., 12.);
         for (index, snake) in self.snakes.iter().enumerate() {
             let start = left + index as f32 * column;
+            let label = ctx.identities.label(PlayerId(index as u8));
+            let color = match self.mode {
+                GameMode::SinglePlayer => INK,
+                _ => ctx.identities.color(PlayerId(index as u8)).color(),
+            };
             if scaled && height >= BAR {
                 let row = Rect::new(start + 8., view.y, column - 16., height);
                 let name = self
@@ -191,11 +180,11 @@ impl SnakeGame {
                     }
                 } else {
                     let score_text =
-                        format!("P{}  {}  LEN {}", index + 1, snake.score, snake.cells.len());
+                        format!("{label}  {}  LEN {}", snake.score, snake.cells.len());
                     let score_w = ctx.ui.measure_text_styled(&score_text, text_size).x;
                     let fit = text_size * ((row.width - 4.) / score_w.max(1.)).min(1.);
                     ctx.ui
-                        .label_in_bounds_styled(&score_text, row, TextAlign::Left, INK, fit, 2.);
+                        .label_in_bounds_styled(&score_text, row, TextAlign::Left, color, fit, 2.);
                     let used = score_w.min(row.width - 4.) + 10.;
                     if let Some(name) = name.filter(|_| row.width - used >= 56.) {
                         let rest = Rect::new(row.x + used, row.y, row.width - used, row.height);
@@ -230,13 +219,13 @@ impl SnakeGame {
                     format!("SCORE {}", snake.score)
                 }
             } else {
-                format!("P{}  {}  LEN {}", index + 1, snake.score, snake.cells.len())
+                format!("{label}  {}  LEN {}", snake.score, snake.cells.len())
             };
             if height < BAR {
                 let row = Rect::new(start + 4., view.y, column - 8., height.max(18.));
                 let score_width = ctx.ui.measure_text_styled(&score, 14.).x.ceil() + 6.;
                 ctx.ui
-                    .label_in_bounds_styled(&score, row, TextAlign::Left, INK, 14., 0.);
+                    .label_in_bounds_styled(&score, row, TextAlign::Left, color, 14., 0.);
                 if let Some(name) = name.filter(|_| row.width > score_width) {
                     let rest = Rect::new(
                         row.x + score_width,
@@ -251,7 +240,7 @@ impl SnakeGame {
             let top = view.y + if name.is_some() { 2. } else { 11. };
             let row = Rect::new(start + portrait + 8., top, column - portrait - 16., 19.);
             ctx.ui
-                .label_in_bounds_styled(&score, row, TextAlign::Left, INK, 16., 2.);
+                .label_in_bounds_styled(&score, row, TextAlign::Left, color, 16., 2.);
             if self.mode == GameMode::SinglePlayer {
                 ctx.ui.label_in_bounds_styled(
                     &format!("LENGTH {}", snake.cells.len()),

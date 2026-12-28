@@ -311,6 +311,7 @@ impl SnakeGame {
             self.start_party(ctx);
             return;
         }
+        self.seat_players(ctx);
         self.tick_timer = tick_interval(self.chaos_mode, 0);
         self.play_time = 0.0;
         self.step_time = 0.0;
@@ -340,15 +341,14 @@ impl SnakeGame {
         self.retile_dogs(ctx.world);
         self.state = GameState::Playing;
         self.music.restart(ctx);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Frank", "#3DFA7E"));
+        // Alone, both players' controls steer the one, so a guest in the second seat plays it too.
+        let second = if self.mode == GameMode::TwoPlayerVersus { PlayerId::P2 } else { PlayerId::P1 };
+        for (seat, player) in [(PlayerId::P1, PlayerId::P1), (PlayerId::P2, second)] {
+            let cue = ctx.identities.room_cue(player, "Dog");
+            ctx.emit_room_cue(&RoomCue { seat: seat.0, ..cue });
+        }
         for cue in watching_cues(CLASSIC_SEATS) {
             ctx.emit_room_cue(&cue);
-        }
-        if self.mode == GameMode::TwoPlayerVersus {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Bratdog 2", "#F5C451"));
-        } else {
-            // Both players' controls steer the one, so a guest in the second seat plays it too.
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Frank", "#F5C451"));
         }
     }
 
