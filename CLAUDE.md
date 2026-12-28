@@ -155,7 +155,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
 - The build with the player creator is `/games/bratdog/v21/`, with the modelled Frank.
-  v22 adds outfits, letters and colors in the party, and v23 adds ordered touch turns. The next game build is v24. The editor, with the same Frank, is
+  v22 adds outfits, letters and colors in the party, and v23 adds ordered touch turns. v24 says what letters are for and names each color. The next game build is v25. The editor, with the same Frank, is
   `/playground/snake/v11/`; its next build is v12. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;
