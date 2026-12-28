@@ -156,7 +156,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   holds it.
 - The build with the player creator is `/games/bratdog/v21/`, with the modelled Frank.
   v22 adds outfits, letters and colors in the party, and the next game build is v23. The editor, with the same Frank, is
-  `/playground/snake/v11/`; its next build is v12. Keep the previous playable version for rollback. The checks in
+  `/playground/snake/v12/`; its next build is v13. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;
   do not retarget them to the new synthesis bank. The source README gives the
