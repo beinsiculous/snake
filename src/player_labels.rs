@@ -48,7 +48,7 @@ impl SnakeGame {
     /// Shrinking the window must not hide a row of snacks under the HUD.
     pub(crate) fn fit_kitchen(&self, ctx: &mut GameContext) {
         if let Some(camera) = self
-            .backdrop
+            .view
             .and_then(|entity| ctx.world.get_mut::<Camera>(entity))
         {
             let fit = ctx.window_size.max(Vec2::ONE) / Vec2::new(WIN_W, WIN_H);

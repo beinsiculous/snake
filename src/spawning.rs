@@ -105,24 +105,17 @@ pub(crate) fn write_ring(map: &mut Tilemap, sheet: &SpriteSheet, open: bool) {
     }
 }
 
-/// Spawn the deforming grid drawn over the floor: the engine simulates and draws it,
-/// gameplay events ripple it.
-pub(crate) fn spawn_backdrop(world: &mut World, theme: &ChaosTheme) -> EntityId {
-    let backdrop = world
-        .spawn()
-        .with(Name::new("Grid Backdrop"))
-        .with(Transform2D::new(Vec2::ZERO))
-        .with(GridBackdrop {
-            draw_order: GridDrawOrder::OverSprites,
-            color: crate::gameplay::backdrop_color(theme),
-            ..GridBackdrop::default()
-        });
-    // The backdrop stays at the kitchen center. An editor has its own movable camera.
-    if cfg!(feature = "editor") {
-        backdrop.id()
-    } else {
-        backdrop.with(Camera::default().as_main_camera()).id()
-    }
+/// Spawn the camera that shows the kitchen, which zooms out to fit a small window. An editor
+/// has its own movable camera, so there it is `None`.
+pub(crate) fn spawn_view(world: &mut World) -> Option<EntityId> {
+    (!cfg!(feature = "editor")).then(|| {
+        world
+            .spawn()
+            .with(Name::new("Kitchen View"))
+            .with(Transform2D::new(Vec2::ZERO))
+            .with(Camera::default().as_main_camera())
+            .id()
+    })
 }
 
 /// A snack's one state: its idle bob.

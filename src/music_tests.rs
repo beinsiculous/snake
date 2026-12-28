@@ -1,7 +1,7 @@
 //! Bratdog's music through the real game and the engine's harness, whose audio manager plays
 //! the committed song on its virtual clock: the sidecar's shape and the committed meter, the
 //! three moments and the sources they trigger on, the dogs' lifecycle, the order within a
-//! tick, the pause jam keyed to the menu's navigation, the beat pulse, a match start deciding
+//! tick, the pause jam keyed to the menu's navigation, a match start deciding
 //! by the song in the slot, and a missing bank leaving the game silent.
 
 use std::path::{Path, PathBuf};
@@ -14,7 +14,6 @@ use music_midi::{BackgroundScore, PartMode, PositionSnapshot, Quantize, SongData
 
 use crate::gameplay::Snack;
 use crate::music::SONG_PATH;
-use crate::spawning::cell_to_world;
 use crate::test_support::*;
 use crate::types::*;
 
@@ -259,49 +258,6 @@ fn the_pause_menu_jams_one_unit_a_move_and_nothing_on_open_confirm_the_pointer_o
     assert_eq!(harness.game().music.triggered, Vec::<&str>::new());
 }
 
-/// Beats the song has crossed, counted from its top: four to a bar of 4/4.
-fn beats_into_the_song(harness: &GameHarness<SnakeGame>) -> u64 {
-    let position = harness.audio().song_position().expect("playing");
-    position.bar * 4 + position.beat
-}
-
-#[test]
-fn a_beat_ripples_under_the_dogs_head_while_the_match_runs_and_never_under_the_pause_menu() {
-    let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Normal);
-    hold_the_dogs(&mut harness);
-    let pulsed = |harness: &GameHarness<SnakeGame>| harness.game().music.game.pulsed();
-    let before = pulsed(&harness);
-    poll(&mut harness, DRAINED, "a pulse while the match runs (a beat every 0.455 s)", |harness| pulsed(harness) > before);
-
-    key(&mut harness, KeyCode::Escape);
-    assert!(harness.game().pause.is_active());
-    let (paused_at, beat) = (pulsed(&harness), beats_into_the_song(&harness));
-    poll(&mut harness, Duration::from_secs(3), "two beats crossed under the pause menu", |harness| {
-        beats_into_the_song(harness) >= beat + 2
-    });
-    assert_eq!(pulsed(&harness), paused_at, "the frozen grid would discard the impulse");
-}
-
-#[test]
-fn a_beat_on_a_tick_frame_ripples_under_the_head_the_frame_draws() {
-    let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Ridiculous);
-    let started = Instant::now();
-    loop {
-        assert!(started.elapsed() < DRAINED, "a beat within two seconds (one every 0.455 s)");
-        harness.context(|game, _| game.tick_timer = 0.0);
-        let before = head(&harness, 0);
-        std::thread::sleep(Duration::from_millis(3));
-        harness.step(FRAME, &[]);
-        let after = head(&harness, 0);
-        assert_ne!(before, after, "every frame of this test ticks, wrapping at the walls");
-        let pulsed_at = harness.game().music.pulsed_at.clone();
-        if !pulsed_at.is_empty() {
-            assert_eq!(pulsed_at, [cell_to_world(after)], "the ripple is under the head after the tick, not the cell it left");
-            break;
-        }
-    }
-}
-
 #[test]
 fn a_match_start_requests_the_song_into_an_empty_slot_and_takes_its_own_back_to_the_top() {
     let mut harness = title_harness();
@@ -311,7 +267,10 @@ fn a_match_start_requests_the_song_into_an_empty_slot_and_takes_its_own_back_to_
     assert_eq!(harness.audio().song_label(), Some(own.as_str()), "an empty slot is requested into");
 
     hold_the_dogs(&mut harness);
-    poll(&mut harness, DRAINED, "the song past its first beat", |harness| beats_into_the_song(harness) >= 1);
+    poll(&mut harness, DRAINED, "the song past its first beat", |harness| {
+        let position = harness.audio().song_position().expect("playing");
+        position.bar * 4 + position.beat >= 1
+    });
     let seeks = conductor(&harness).reconstructions;
     harness.context(|game, ctx| game.start_game(ctx));
     settle(&mut harness);

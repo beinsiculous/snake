@@ -153,20 +153,10 @@ pub(crate) const PRETZEL_BURST_COLOR: Vec4 = rgb(0x9C6B3C);
 pub(crate) const CHEESE_BITE_BURST_COLOR: Vec4 = rgb(0xE8B23C);
 pub(crate) const BACON_BONE_BURST_COLOR: Vec4 = rgb(0xF4796F);
 
-/// The backdrop grid's alpha, well under the preset's resting value: the lattice reads
-/// over the kitchen floor without veiling it.
-pub(crate) const BACKDROP_ALPHA: f32 = 0.25;
-
 /// Collider outlines for the F1 overlay. Bratdog has no colliders, so the overlay draws
 /// nothing; the key is kept for parity with the other games.
 pub(crate) const DEBUG_COLLIDER_COLOR: Vec4 = Vec4::new(1.0, 0.2, 1.0, 0.9);
 pub(crate) const DEBUG_COLLIDER_EMISSIVE: f32 = 2.0;
-
-// Radial impulses kicked into the spring-mass background grid.
-pub(crate) const GRID_IMPULSE_EAT_STRENGTH: f32 = 220.0;
-pub(crate) const GRID_IMPULSE_EAT_RADIUS: f32 = 80.0;
-pub(crate) const GRID_IMPULSE_DEATH_STRENGTH: f32 = 700.0;
-pub(crate) const GRID_IMPULSE_DEATH_RADIUS: f32 = 160.0;
 
 // --- Achievements ---
 pub(crate) const LENGTH_MILESTONES: [usize; 3] = [10, 20, 35];

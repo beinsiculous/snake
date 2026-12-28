@@ -237,8 +237,8 @@ pub struct SnakeGame {
     pub(crate) floor: Option<EntityId>,
     /// The kitchen wall's `Tilemap`: the ring around the floor, open in the wrap modes.
     pub(crate) wall: Option<EntityId>,
-    /// The deforming grid drawn over the floor; the engine steps and draws it.
-    pub(crate) backdrop: Option<EntityId>,
+    /// The camera on the kitchen, unless an editor brings its own.
+    pub(crate) view: Option<EntityId>,
     /// Collects still playing: a restart or a quit ends them, and a fresh pellet never
     /// lands on one's cell.
     pub(crate) collects: Vec<Collect>,
@@ -263,7 +263,7 @@ pub struct SnakeGame {
     /// F1 toggles magenta collider outlines over the sprites.
     pub(crate) debug_colliders: bool,
 
-    /// The song, its bindings and the beat pulse.
+    /// The song and its bindings.
     pub(crate) music: crate::music::Music,
     /// Who is in the party, and its match while one is on.
     pub(crate) party: crate::party::PartyMode,
@@ -280,7 +280,7 @@ impl Default for SnakeGame {
             title_art: None,
             floor: None,
             wall: None,
-            backdrop: None,
+            view: None,
             collects: Vec::new(),
             tick_timer: 0.0,
             play_time: 0.0,

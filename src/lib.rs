@@ -132,11 +132,11 @@ impl Game for SnakeGame {
         self.sheets.kitchen_floor = load_sheet(ctx.assets, &KITCHEN_FLOOR);
         self.sheets.kitchen_wall = load_sheet(ctx.assets, &KITCHEN_WALL);
 
-        // The kitchen, its wall and the grid over them stay up under the menus. The dogs
+        // The kitchen and its wall stay up under the menus. The dogs
         // and the snacks spawn fresh on every `start_game()`.
         self.floor = Some(spawn_floor(ctx.world, &self.sheets.kitchen_floor));
         self.wall = Some(spawn_wall(ctx.world, &self.sheets.kitchen_wall));
-        self.backdrop = Some(spawn_backdrop(ctx.world, &ChaosTheme::for_mode(self.chaos_mode)));
+        self.view = spawn_view(ctx.world);
         self.apply_theme(ctx.world);
 
         self.music.start(ctx);
