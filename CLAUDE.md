@@ -148,8 +148,8 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- `dev` of the site serves `/games/bratdog/v18/`, with the modelled Frank, so the
-  next game build is v19. The next editor build uses `/playground/snake/v11/`;
+- `dev` of the site serves `/games/bratdog/v19/`, with the modelled Frank, so the
+  next game build is v20. The next editor build uses `/playground/snake/v11/`;
   the site's editor is still v10, with the drawn one. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;
