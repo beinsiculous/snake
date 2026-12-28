@@ -120,12 +120,12 @@ impl Game for SnakeGame {
 
         // Every sheet's path and cell is in `constants.rs`'s sheets block; each PNG and
         // its `.sheet.ron` sidecar is a synced copy under `assets/sprites/`.
-        self.sheets.frank = load_sheet(ctx.assets, &FRANK);
-        self.sheets.frank_player_two = self.sheets.frank.clone();
+        let grill = load_sheet(ctx.assets, &FRANK);
         // The second coat is optional on the web, as every outfit is.
-        let second = ctx.assets.load_sprite_sheet(FRANK_PLAYER_TWO.path).unwrap_or_else(|_| self.sheets.frank.clone());
-        self.sheets.plain_dogs = [self.sheets.frank.clone(), second];
-        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets.frank));
+        let second = ctx.assets.load_sprite_sheet(FRANK_PLAYER_TWO.path).unwrap_or_else(|_| grill.clone());
+        self.sheets.plain_dogs = [grill.clone(), second];
+        self.sheets.dogs = self.sheets.plain_dogs.clone().map(wardrobe::DogLook::bare);
+        self.wardrobe = Some(wardrobe::load(ctx, &grill));
         self.sheets.pretzel = load_sheet(ctx.assets, &PRETZEL);
         self.sheets.cheese_bite = load_sheet(ctx.assets, &CHEESE_BITE);
         self.sheets.bacon_bone = load_sheet(ctx.assets, &BACON_BONE);

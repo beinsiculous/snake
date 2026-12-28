@@ -10,7 +10,25 @@ fn dog_map(run: &Run, index: usize) -> &Tilemap {
         .unwrap()
 }
 
-fn collar(run: &mut Run, index: usize, change: KeyCode, apply: bool) {
+/// The sheets drawn for a dog, its coat first. Each map over the body has to be on the body's tiles.
+fn sheets(run: &Run, index: usize) -> Vec<u32> {
+    let body = dog_map(run, index);
+    let mut drawn = vec![body.tileset];
+    let mut depth = body.depth;
+    for map in run.game().snakes[index].worn_maps {
+        let map = run.world().get::<Tilemap>(map).unwrap();
+        assert!(map.depth > depth, "each piece lies over the last");
+        depth = map.depth;
+        if map.tiles.iter().any(|&tile| tile > 0) {
+            assert_eq!(map.tiles, body.tiles);
+            drawn.push(map.tileset);
+        }
+    }
+    drawn
+}
+
+/// Change the first row of gear, the costume, in the pause menu.
+fn change_costume(run: &mut Run, index: usize, change: KeyCode, apply: bool) {
     run.tap(Escape);
     run.tap(ArrowDown);
     run.tap(Enter);
@@ -40,7 +58,7 @@ fn collar(run: &mut Run, index: usize, change: KeyCode, apply: bool) {
 }
 
 #[test]
-fn a_collar_preserves_the_tiles_and_turn_buffer_and_the_next_snack_grows_the_same_dog() {
+fn a_costume_preserves_the_tiles_and_turn_buffer_and_the_next_snack_grows_the_same_dog() {
     let mut run = harness(GameMode::SinglePlayer, ChaosMode::Normal);
     place_dog(
         &mut run,
@@ -67,10 +85,10 @@ fn a_collar_preserves_the_tiles_and_turn_buffer_and_the_next_snack_grows_the_sam
     };
     let before = state(&run);
     assert_eq!(before.3.front(), Some(&Direction::Up));
-    let bare = dog_map(&run, 0).tileset;
-    collar(&mut run, 0, ArrowRight, true);
+    let bare = sheets(&run, 0);
+    change_costume(&mut run, 0, ArrowRight, true);
     assert_eq!(state(&run), before);
-    let tied = dog_map(&run, 0).tileset;
+    let tied = sheets(&run, 0);
     assert_ne!(tied, bare);
     run.tap(Escape);
     step_one_tick(&mut run);
@@ -79,26 +97,26 @@ fn a_collar_preserves_the_tiles_and_turn_buffer_and_the_next_snack_grows_the_sam
     assert_eq!(dog.cells.front(), Some(&cell(12, 9)));
     assert_eq!(dog.foods_eaten, 1);
     assert_eq!(dog.score, 10);
-    assert_eq!(dog_map(&run, 0).tileset, tied);
-    collar(&mut run, 0, ArrowLeft, false);
-    assert_eq!(dog_map(&run, 0).tileset, tied);
+    assert_eq!(sheets(&run, 0), tied);
+    change_costume(&mut run, 0, ArrowLeft, false);
+    assert_eq!(sheets(&run, 0), tied);
     run.tap(Escape);
-    collar(&mut run, 0, ArrowLeft, true);
-    assert_eq!(dog_map(&run, 0).tileset, bare);
+    change_costume(&mut run, 0, ArrowLeft, true);
+    assert_eq!(sheets(&run, 0), bare);
 }
 
 #[test]
 fn both_coats_follow_their_own_hurt_clock_and_survive_a_fresh_round() {
     let mut run = harness(GameMode::TwoPlayerVersus, ChaosMode::Normal);
     run.step(FRAME, &[]);
-    let bare = dog_map(&run, 0).tileset;
-    let spots = dog_map(&run, 1).tileset;
+    let bare = sheets(&run, 0);
+    let spots = sheets(&run, 1);
     assert_ne!(bare, spots);
-    collar(&mut run, 0, ArrowRight, true);
-    assert_eq!(dog_map(&run, 1).tileset, spots);
+    change_costume(&mut run, 0, ArrowRight, true);
+    assert_eq!(sheets(&run, 1), spots);
     run.tap(Escape);
-    collar(&mut run, 1, ArrowLeft, true);
-    let dressed = [0, 1].map(|index| dog_map(&run, index).tileset);
+    change_costume(&mut run, 1, ArrowLeft, true);
+    let dressed = [0, 1].map(|index| sheets(&run, index));
     assert_ne!(dressed[0], dressed[1]);
     assert!(!dressed.contains(&bare) && !dressed.contains(&spots));
     run.tap(Escape);
@@ -131,12 +149,12 @@ fn both_coats_follow_their_own_hurt_clock_and_survive_a_fresh_round() {
                 elapsed,
             );
             assert_eq!(dog_tile(&run, index, snake.cells[0]), frame);
-            assert_eq!(dog_map(&run, index).tileset, dressed[index]);
+            assert_eq!(sheets(&run, index), dressed[index]);
         }
     }
     run.tap(Space);
     assert_eq!(run.game().state, GameState::Playing);
-    assert_eq!([0, 1].map(|index| dog_map(&run, index).tileset), dressed);
+    assert_eq!([0, 1].map(|index| sheets(&run, index)), dressed);
     assert!(run
         .game()
         .snakes
@@ -146,7 +164,7 @@ fn both_coats_follow_their_own_hurt_clock_and_survive_a_fresh_round() {
 
 #[test]
 fn the_first_round_after_reload_uses_the_selected_dogs_without_visiting_players() {
-    use engine_core::players::{Outfit, Roster, Seat};
+    use engine_core::players::{GearSlot, Outfit, Roster, Seat};
     let mut run = title_harness();
     let mut roster = Roster::default();
     let mut draft = roster.players().clone();
@@ -154,26 +172,30 @@ fn the_first_round_after_reload_uses_the_selected_dogs_without_visiting_players(
         .create("Pip", Outfit::new("smoked", Some("spikes")))
         .unwrap();
     let rue = draft
-        .create("Rue", Outfit::new("grill", Some("bow")))
+        .create(
+            "Rue",
+            Outfit::new("grill", None)
+                .with(GearSlot::Head, Some("pig"))
+                .with(GearSlot::Neck, Some("bow"))
+                .with(GearSlot::Body, Some("blanket")),
+        )
         .unwrap();
     draft.select(Seat::One, Some(pip)).unwrap();
     draft.select(Seat::Two, Some(rue)).unwrap();
     roster.apply(&draft).unwrap();
     run.context(|game, ctx| {
-        game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.frank, roster));
+        game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.dogs[0].coat, roster));
     });
     for key in [ArrowDown, Enter, Enter] {
         run.tap(key);
     }
-    let tiles = [0, 1].map(|index| dog_map(&run, index).tileset);
+    let drawn = [0, 1].map(|index| sheets(&run, index));
     run.context(|_, ctx| {
-        assert_eq!(
-            tiles.map(|handle| ctx.assets.texture_path(handle)),
-            [
-                Some("sprites/ai_frank_smoked_spikes_overhead_3d.png"),
-                Some("sprites/ai_frank_grill_bow_overhead_3d.png")
-            ]
-        );
+        let names = drawn.map(|handles| handles.into_iter().map(|handle| ctx.assets.texture_path(handle).unwrap()).collect::<Vec<_>>());
+        // Pip was saved when a dog had one piece of gear and no slots.
+        assert_eq!(names[0], ["sprites/ai_frank_smoked_bare_3d.png", "sprites/ai_frank_smoked_gear_spikes_3d.png"]);
+        let rue = ["bare", "gear_blanket", "gear_bow", "gear_pig"].map(|sheet| format!("sprites/ai_frank_grill_{sheet}_3d.png"));
+        assert_eq!(names[1], rue);
     });
 }
 
@@ -189,7 +211,7 @@ fn the_panel_clears_the_ring_and_both_numbers_follow_matching_dogs_when_resized(
         run.tap(key);
     }
     assert!(!run.game().pause.is_active());
-    assert_eq!(dog_map(&run, 0).tileset, dog_map(&run, 1).tileset);
+    assert_eq!(sheets(&run, 0), sheets(&run, 1));
     for (size, labels) in [
         (Vec2::new(640., 480.), ["1", "2"]),
         (Vec2::new(400., 300.), ["1", "2"]),

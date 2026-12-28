@@ -15,7 +15,7 @@ use engine_core::prelude::*;
 use glam::IVec2;
 
 use crate::board::Board;
-use crate::body::retile_dog;
+use crate::body::{dress, retile_dog};
 use crate::constants::*;
 use crate::effects;
 use crate::spawning::{self, cell_to_world};
@@ -93,13 +93,14 @@ impl SnakeGame {
         self.pause.is_active()
     }
 
-    /// Rewrite every dog's body map from its cells and the play clock.
+    /// Rewrite every dog's body map from its cells and the play clock, and what it wears over it.
     pub(crate) fn retile_dogs(&self, world: &mut World) {
         for snake in &self.snakes {
             let sheet = self.sheets.dog(snake.dog);
             if let Some(map) = world.get_mut::<Tilemap>(snake.map) {
                 retile_dog(Board::CLASSIC, map, sheet, &snake.cells, self.play_time, snake.death_time, &snake.gulps);
             }
+            dress(world, snake.map, &snake.worn_maps, self.sheets.look(snake.dog));
         }
     }
 
@@ -354,7 +355,8 @@ impl SnakeGame {
     /// Build a snake: its starting cells and its body map.
     fn build_snake(&self, world: &mut World, head: IVec2, direction: Direction, dog: Dog) -> SnakeState {
         let map = spawning::spawn_dog_map(world, Board::CLASSIC, self.sheets.dog(dog), dog);
-        let mut snake = SnakeState::new(dog, map);
+        let worn_maps = spawning::spawn_worn_maps(world, Board::CLASSIC, self.sheets.dog(dog), dog);
+        let mut snake = SnakeState::new(dog, map, worn_maps);
         snake.direction = direction;
         snake.cells.extend(starting_body(head, direction, START_LENGTH));
         snake
@@ -407,7 +409,9 @@ impl SnakeGame {
     /// hidden, so a dog's is despawned with its match.
     fn destroy_snakes_and_food(&mut self, world: &mut World) {
         for snake in self.snakes.drain(..) {
-            world.remove_entity(&snake.map).ok();
+            for map in snake.worn_maps.into_iter().chain([snake.map]) {
+                world.remove_entity(&map).ok();
+            }
         }
         for food in self.foods.drain(..) {
             world.remove_entity(&food.entity).ok();

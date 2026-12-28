@@ -67,7 +67,7 @@ fn portrait_phone_score_and_length_stay_at_least_twelve_css_px_in_the_top_bar() 
         draft.select(Seat::Two, Some(rue)).unwrap();
         roster.apply(&draft).unwrap();
         run.context(|game, ctx| {
-            game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.frank, roster));
+            game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.dogs[0].coat, roster));
         });
         run.use_phone(PhoneScreen::Portrait);
         run.steps(2, FRAME);

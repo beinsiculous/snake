@@ -22,9 +22,9 @@ pick a look and **Apply**. You can type a name or choose letters on screen.
 Each local player can have a different name and outfit.
 
 P1 starts with grill marks and P2 with smoke spots. Either player can
-choose either coat. Tie on a picnic bow, try a spiked
-collar or let your dog run bare. Your dog's coat continues around corners
-and grows with every snack.
+choose either coat. Dress it as a chili dog, a corn dog or a pig in a blanket,
+add a picnic bow or a spiked collar, or let your dog run bare. Mix them how you
+like. The costume continues around corners and grows with every snack.
 
 Pause with Escape, a controller’s Start button or **Menu** on a touch screen.
 Open **Players** to change gear mid-match.

@@ -16,9 +16,12 @@ The game depends on the `insiculous_2d` engine by relative path (`../../insiculo
 
 ## Local players
 
-Each outfit is one matched tileset. `wardrobe.rs` switches the live map's
-tileset in place, preserving the cells, buffered turns and next tick. Its
-preview and HUD use the same head, corner and tail clips as the board. Check
+Each dog wears up to three pieces over its coat: a costume on the body, a collar
+and something on the head. Every piece is its own sheet with the coat's grid and
+clips, so a new one is a sheet per coat, a line in `GEAR` and its slot. On the
+floor each is a `Tilemap` just over the dog's own, and `body::dress` copies the
+dog's tiles into it. A change of clothes preserves the cells, buffered turns and
+next tick. The preview and HUD use the same head, corner and tail clips as the board. Check
 the joins as a dog turns and the still tail when the head is hurt.
 `player_labels.rs` keeps seat numbers beside the heads and off the snacks.
 
@@ -78,7 +81,7 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 Shipped by the art revamp's batch 9 (`coordination/art-revamp/plan.md` at the working-set root; Jesse's rulings R8–R11, the decisions D48–D57):
 
-- **Frank** is a bratwurst dachshund drawn top-down from a modular sheet with four heads, four tails, two straights, four corners, four hurt clips and six gulps, baked from a 3D model (`deion_assets/scripts/sculpt_frank.py`; the `_overhead_3d` sheets). The title art still shows the drawn dog. Both players may wear either coat and accessory.
+- **Frank** is a bratwurst dachshund drawn top-down from a modular sheet with four heads, four tails, two straights, four corners, four hurt clips and six gulps, baked from a 3D model (`deion_assets/scripts/sculpt_frank.py`; the `ai_frank_*_3d` sheets). The title art is placed from the same model. Both players may wear either coat and accessory.
 - **The pellets** are three snacks — pretzel, cheese bite, bacon bone — chosen at random, worth the same.
 - **The arena** is a kitchen floor ringed by the counter's edge; the ring's sides are drawn open in the wrap modes.
 - The in-game and window title is **BRATDOG**; the site names it **Bratdog** at `/games/bratdog/`, the former `/games/snake/` redirecting there, and its web save keys are `beinsiculous.games.bratdog.*`, with the former `beinsiculous.games.snake.*` keys read at boot. The title screen draws Bratdog's title art (`ai_bratdog_title_480x288`) above its menu, laid out by the engine's `title_layout`; the panel keeps the BRATDOG text.

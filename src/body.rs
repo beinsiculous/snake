@@ -14,6 +14,7 @@ use crate::constants::{GULP_CLIP_SECONDS, GULP_SECONDS_PER_PIECE};
 use crate::gameplay::{gulp_clip, hurt_clip, piece_on, Piece};
 use crate::spawning::clip_cell;
 use crate::types::{Direction, Gulp};
+use crate::wardrobe::{DogLook, WORN_LAYERS};
 
 /// Rewrite `map` from `cells`, head first. A living dog's head and tail show their
 /// clips' frames at `play_time`, so they wag; a dead dog's head plays its hurt from
@@ -66,6 +67,27 @@ pub(crate) fn retile_dog(
     }
     for (slot, tile) in kept {
         map.tiles[slot] = tile;
+    }
+}
+
+/// Lay what a dog wears over its body: each of `maps` takes the body's tiles and one worn sheet, or
+/// goes empty when there is none for it. Call it after the body's own tiles are written.
+pub(crate) fn dress(world: &mut World, body: EntityId, maps: &[EntityId; WORN_LAYERS], look: &DogLook) {
+    let Some(tiles) = world.get_mut::<Tilemap>(body).map(|map| std::mem::take(&mut map.tiles)) else {
+        return;
+    };
+    for (index, &entity) in maps.iter().enumerate() {
+        let Some(map) = world.get_mut::<Tilemap>(entity) else { continue };
+        match look.worn.get(index) {
+            Some(sheet) => {
+                map.tileset = sheet.texture.id;
+                map.tiles.clone_from(&tiles);
+            }
+            None => map.tiles.fill(0),
+        }
+    }
+    if let Some(map) = world.get_mut::<Tilemap>(body) {
+        map.tiles = tiles;
     }
 }
 

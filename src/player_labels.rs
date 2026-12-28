@@ -214,7 +214,7 @@ impl SnakeGame {
                     ctx.ui,
                     Rect::new(start + 4., view.y + 5., portrait, CELL_PX),
                     index,
-                    self.sheets.dog(snake.dog),
+                    self.sheets.look(snake.dog),
                     self.play_time,
                     snake.death_time,
                 );

@@ -11,16 +11,24 @@
 # wall, and the title art. The quarantined `ai_` prefix stays on the copies: a paid build's
 # check_no_ai_assets.sh gate must still find them until Jesse's cleanup pass.
 #
-# deion_assets 4c43d1fd2b2d4648a401a4cff19bdfe93c6fcf24
+# deion_assets 29108fa748a4644d01423c6bc59cf74e53d5b723
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_splash_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_icon_64x64.png
-ai/topdown/frank_grill_overhead_3d/ai_frank_grill_overhead_3d.png
-ai/topdown/frank_grill_bow_overhead_3d/ai_frank_grill_bow_overhead_3d.png
-ai/topdown/frank_grill_spikes_overhead_3d/ai_frank_grill_spikes_overhead_3d.png
-ai/topdown/frank_smoked_overhead_3d/ai_frank_smoked_overhead_3d.png
-ai/topdown/frank_smoked_bow_overhead_3d/ai_frank_smoked_bow_overhead_3d.png
-ai/topdown/frank_smoked_spikes_overhead_3d/ai_frank_smoked_spikes_overhead_3d.png
+ai/topdown/frank_grill_bare_3d/ai_frank_grill_bare_3d.png
+ai/topdown/frank_grill_gear_chili_3d/ai_frank_grill_gear_chili_3d.png
+ai/topdown/frank_grill_gear_corn_3d/ai_frank_grill_gear_corn_3d.png
+ai/topdown/frank_grill_gear_blanket_3d/ai_frank_grill_gear_blanket_3d.png
+ai/topdown/frank_grill_gear_bow_3d/ai_frank_grill_gear_bow_3d.png
+ai/topdown/frank_grill_gear_spikes_3d/ai_frank_grill_gear_spikes_3d.png
+ai/topdown/frank_grill_gear_pig_3d/ai_frank_grill_gear_pig_3d.png
+ai/topdown/frank_smoked_bare_3d/ai_frank_smoked_bare_3d.png
+ai/topdown/frank_smoked_gear_chili_3d/ai_frank_smoked_gear_chili_3d.png
+ai/topdown/frank_smoked_gear_corn_3d/ai_frank_smoked_gear_corn_3d.png
+ai/topdown/frank_smoked_gear_blanket_3d/ai_frank_smoked_gear_blanket_3d.png
+ai/topdown/frank_smoked_gear_bow_3d/ai_frank_smoked_gear_bow_3d.png
+ai/topdown/frank_smoked_gear_spikes_3d/ai_frank_smoked_gear_spikes_3d.png
+ai/topdown/frank_smoked_gear_pig_3d/ai_frank_smoked_gear_pig_3d.png
 ai/topdown/props/bratdog_pretzel/ai_bratdog_pretzel_32x32.png
 ai/topdown/props/bratdog_cheese_bite/ai_bratdog_cheese_bite_32x32.png
 ai/topdown/props/bratdog_bacon_bone/ai_bratdog_bacon_bone_32x32.png

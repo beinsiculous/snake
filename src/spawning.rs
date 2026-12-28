@@ -12,6 +12,7 @@ use crate::board::Board;
 use crate::constants::*;
 use crate::gameplay::Snack;
 use crate::types::*;
+use crate::wardrobe::WORN_LAYERS;
 
 /// [`Board::cell_to_world`] on the classic board.
 pub(crate) fn cell_to_world(cell: IVec2) -> Vec2 {
@@ -52,6 +53,18 @@ pub(crate) fn spawn_dog_map(world: &mut World, board: Board, sheet: &SpriteSheet
         .with(Transform2D::new(board.cell_to_world(IVec2::new(0, board.rows - 1))))
         .with(grid_map(board, sheet, dog_art(dog).depth))
         .id()
+}
+
+/// The maps over a dog's own, for what it wears, innermost first. Empty until `body::dress`.
+pub(crate) fn spawn_worn_maps(world: &mut World, board: Board, sheet: &SpriteSheet, dog: Dog) -> [EntityId; WORN_LAYERS] {
+    std::array::from_fn(|layer| {
+        let depth = dog_art(dog).depth + (layer + 1) as f32 * WORN_DEPTH_STEP;
+        world.spawn()
+            .with(Name::new(format!("{} Worn {layer}", dog.name())))
+            .with(Transform2D::new(board.cell_to_world(IVec2::new(0, board.rows - 1))))
+            .with(grid_map(board, sheet, depth))
+            .id()
+    })
 }
 
 /// The ring's size in wall tiles: the grid in wall tiles, plus one tile each side.

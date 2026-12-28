@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use engine_core::prelude::*;
 use glam::IVec2;
 
+use crate::wardrobe::{DogLook, WORN_LAYERS};
 use crate::gameplay::Snack;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -114,6 +115,8 @@ pub(crate) struct SnakeState {
     pub(crate) cells: VecDeque<IVec2>,
     /// The entity carrying this dog's body `Tilemap`.
     pub(crate) map: EntityId,
+    /// The maps over it for what the dog wears, which `body::dress` keeps on the same tiles.
+    pub(crate) worn_maps: [EntityId; WORN_LAYERS],
     pub(crate) dog: Dog,
     pub(crate) direction: Direction,
     /// Turns waiting to apply, one per tick (capped at `INPUT_QUEUE_CAP`).
@@ -131,10 +134,11 @@ pub(crate) struct SnakeState {
 }
 
 impl SnakeState {
-    pub(crate) fn new(dog: Dog, map: EntityId) -> Self {
+    pub(crate) fn new(dog: Dog, map: EntityId, worn_maps: [EntityId; WORN_LAYERS]) -> Self {
         Self {
             cells: VecDeque::new(),
             map,
+            worn_maps,
             dog,
             direction: Direction::Right,
             input_queue: VecDeque::new(),
@@ -169,8 +173,8 @@ pub(crate) struct Sheets {
     pub(crate) white: u32,
     /// A 1x1 texture of each seat's color, for the ground under a party's dogs.
     pub(crate) seat_colors: [u32; MAX_PARTY_SEATS],
-    pub(crate) frank: SpriteSheet,
-    pub(crate) frank_player_two: SpriteSheet,
+    /// Each player's dog in what it wears.
+    pub(crate) dogs: [DogLook; 2],
     /// The two dogs as drawn, whatever the players wear: a party's.
     pub(crate) plain_dogs: [SpriteSheet; 2],
     pub(crate) pretzel: SpriteSheet,
@@ -181,11 +185,15 @@ pub(crate) struct Sheets {
 }
 
 impl Sheets {
-    pub(crate) fn dog(&self, dog: Dog) -> &SpriteSheet {
+    pub(crate) fn look(&self, dog: Dog) -> &DogLook {
         match dog {
-            Dog::Frank => &self.frank,
-            Dog::PlayerTwo => &self.frank_player_two,
+            Dog::Frank => &self.dogs[0],
+            Dog::PlayerTwo => &self.dogs[1],
         }
+    }
+
+    pub(crate) fn dog(&self, dog: Dog) -> &SpriteSheet {
+        &self.look(dog).coat
     }
 
     /// The dog as drawn, in no player's outfit.
@@ -210,8 +218,7 @@ impl Default for Sheets {
         Self {
             white: 0,
             seat_colors: [0; MAX_PARTY_SEATS],
-            frank: SpriteSheet::placeholder(),
-            frank_player_two: SpriteSheet::placeholder(),
+            dogs: std::array::from_fn(|_| DogLook::bare(SpriteSheet::placeholder())),
             plain_dogs: std::array::from_fn(|_| SpriteSheet::placeholder()),
             pretzel: SpriteSheet::placeholder(),
             cheese_bite: SpriteSheet::placeholder(),
@@ -256,7 +263,7 @@ pub struct SnakeGame {
 
     /// Pause state + menu, driven from the `Playing` state.
     pub(crate) pause: PauseMenu,
-    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<SpriteSheet>>,
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<DogLook>>,
     /// The Settings menu the pause menu also carries, opened from the title screen.
     pub(crate) settings_menu: SettingsMenu,
 

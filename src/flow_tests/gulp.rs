@@ -8,7 +8,7 @@ type Run = GameHarness<SnakeGame>;
 const WAYS: [Direction; 4] = [Direction::Up, Direction::Down, Direction::Left, Direction::Right];
 
 fn gulp_named(run: &Run, tile: u32) -> Option<(String, usize)> {
-    run.game().sheets.frank.clips.iter().filter(|(name, _)| name.starts_with("gulp_")).find_map(|(name, clip)| {
+    run.game().sheets.dogs[0].coat.clips.iter().filter(|(name, _)| name.starts_with("gulp_")).find_map(|(name, clip)| {
         clip.frame_indices.iter().position(|&frame| frame + 1 == tile).map(|position| (name.clone(), position))
     })
 }
