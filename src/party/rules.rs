@@ -9,7 +9,7 @@ use engine_core::prelude::{ChaosMode, MAX_PARTY_SEATS};
 use glam::IVec2;
 
 use crate::board::Board;
-use crate::constants::{INPUT_QUEUE_CAP, START_LENGTH};
+use crate::constants::START_LENGTH;
 use crate::gameplay::{
     carry_gulps, next_direction, resolve_step_with_meatballs, snack_for, spawn_meatballs, starting_body,
     tick_interval, walls_wrap, Meatball, Mover, Snack, VersusStep, ACTIVE_MEATBALL_COUNT,
@@ -67,8 +67,8 @@ impl PartyDog {
 
     /// Keep a turn for a coming tick, unless it repeats the last one or too many wait.
     pub(crate) fn buffer(&mut self, turn: Direction) {
-        if self.is_running() && self.turns.len() < INPUT_QUEUE_CAP && self.turns.back() != Some(&turn) {
-            self.turns.push_back(turn);
+        if self.is_running() {
+            crate::gameplay::buffer_turn(&mut self.turns, self.direction, turn);
         }
     }
 }

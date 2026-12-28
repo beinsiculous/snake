@@ -34,6 +34,13 @@ pub(crate) enum VersusStep {
     Died(DeathCause),
 }
 
+/// A redundant press must not consume one of the two slots needed to turn around.
+pub(crate) fn buffer_turn(queue: &mut VecDeque<Direction>, heading: Direction, turn: Direction) {
+    if queue.len() < INPUT_QUEUE_CAP && queue.back().copied().unwrap_or(heading) != turn {
+        queue.push_back(turn);
+    }
+}
+
 /// Pop the first applicable queued turn. Turns equal or opposite to the
 /// current heading are discarded (a 180 into your own neck is never legal),
 /// and validation happens at apply time, so two buffered turns can never

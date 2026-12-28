@@ -100,3 +100,73 @@ fn portrait_phone_score_and_length_stay_at_least_twelve_css_px_in_the_top_bar() 
         }
     }
 }
+
+#[test]
+fn a_fast_corner_keeps_the_order_of_two_touch_directions_in_one_frame() {
+    let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    run.use_phone(PhoneScreen::Portrait);
+    run.step(FRAME, &[]);
+    run.game_mut().snakes[0].direction = Direction::Down;
+    let right = run.control_for(GameAction::MoveRight);
+    let up = run.control_for(GameAction::MoveUp);
+    run.finger(1, TouchPhase::Started, right);
+    run.finger(1, TouchPhase::Moved, up);
+    run.step(FRAME, &[]);
+    assert_eq!(run.game().snakes[0].input_queue, [Direction::Right, Direction::Up]);
+}
+
+#[test]
+fn a_phone_in_seat_two_can_turn_around_in_solo_and_versus() {
+    use engine_core::test_support::InputEvent;
+    for (mode, dog) in [(GameMode::SinglePlayer, 0), (GameMode::TwoPlayerVersus, 1)] {
+        let mut run = crate::test_support::harness(mode, ChaosMode::Normal);
+        run.game_mut().snakes[dog].direction = Direction::Right;
+        let turn = |action_mask| InputEvent::RemotePlayerUpdated {
+            player: PlayerId::P2, action_mask, move_x: 0.0, move_y: 0.0,
+        };
+        run.step(FRAME, &[
+            turn(REMOTE_ACTION_MOVE_RIGHT), turn(REMOTE_ACTION_MOVE_UP), turn(REMOTE_ACTION_MOVE_LEFT),
+        ]);
+        assert_eq!(run.game().snakes[dog].input_queue, [Direction::Up, Direction::Left]);
+    }
+}
+
+#[test]
+fn a_gamepad_diagonal_still_takes_the_vertical_turn_first() {
+    use engine_core::test_support::InputEvent;
+    let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    run.game_mut().snakes[0].direction = Direction::Left;
+    run.step(FRAME, &[
+        InputEvent::GamepadButtonPressed(0, GamepadButton::DPadRight),
+        InputEvent::GamepadButtonPressed(0, GamepadButton::DPadUp),
+    ]);
+    assert_eq!(run.game().snakes[0].input_queue, [Direction::Up, Direction::Right]);
+}
+
+#[test]
+fn a_released_pad_turn_precedes_the_next_turn_even_in_one_frame() {
+    use engine_core::test_support::InputEvent;
+    let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    run.game_mut().snakes[0].direction = Direction::Down;
+    run.step(FRAME, &[
+        InputEvent::GamepadButtonPressed(0, GamepadButton::DPadRight),
+        InputEvent::GamepadButtonReleased(0, GamepadButton::DPadRight),
+        InputEvent::GamepadButtonPressed(0, GamepadButton::DPadUp),
+    ]);
+    assert_eq!(run.game().snakes[0].input_queue, [Direction::Right, Direction::Up]);
+}
+
+#[test]
+fn a_stick_reversing_into_a_diagonal_keeps_vertical_priority_in_either_order() {
+    use engine_core::test_support::InputEvent::{GamepadAxisUpdated, GamepadButtonPressed};
+    for horizontal_first in [true, false] {
+        let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+        run.game_mut().snakes[0].direction = Direction::Left;
+        run.step(FRAME, &[GamepadAxisUpdated(0, GamepadAxis::LeftStickX, -1.)]);
+        let right = GamepadAxisUpdated(0, GamepadAxis::LeftStickX, 1.);
+        let up = GamepadAxisUpdated(0, GamepadAxis::LeftStickY, 1.);
+        let (first, second) = if horizontal_first { (right, up) } else { (up, right) };
+        run.step(FRAME, &[first, GamepadButtonPressed(0, GamepadButton::A), second]);
+        assert_eq!(run.game().snakes[0].input_queue, [Direction::Up, Direction::Right]);
+    }
+}

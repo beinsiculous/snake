@@ -129,24 +129,18 @@ impl SnakeGame {
     /// only takes a turn that differs from the one before it, so holding a
     /// direction doesn't flood the buffer.
     fn buffer_for_snake(&mut self, ctx: &GameContext, bindings: &InputSettings, i: usize, players: &[PlayerId]) {
-        const DIR_ACTIONS: [(GameAction, Direction); 4] = [
-            (GameAction::MoveUp, Direction::Up),
-            (GameAction::MoveDown, Direction::Down),
-            (GameAction::MoveLeft, Direction::Left),
-            (GameAction::MoveRight, Direction::Right),
-        ];
         match self.snakes.get(i) {
             Some(snake) if snake.alive => {}
             _ => return,
         }
-        for (action, dir) in DIR_ACTIONS {
-            let pressed = players
-                .iter()
-                .any(|&p| bindings.just_activated(p, action, ctx.input));
-            let queue = &mut self.snakes[i].input_queue;
-            if pressed && queue.len() < INPUT_QUEUE_CAP && queue.back() != Some(&dir) {
-                queue.push_back(dir);
-            }
+        for dir in ordered_turns(|action| {
+            players.iter().copied()
+                .filter(|&player| bindings.just_activated(player, action, ctx.input))
+                .filter_map(|player| bindings.direction_activation_serial(player, action, ctx.input))
+                .min()
+        }) {
+            let snake = &mut self.snakes[i];
+            buffer_turn(&mut snake.input_queue, snake.direction, dir);
         }
     }
 
@@ -446,4 +440,16 @@ impl SnakeGame {
             .collect();
         set_sprites_visible(ctx.world, entities, visible);
     }
+}
+
+/// Keep the order of fast corners. Simultaneous diagonals retain the pad's vertical priority.
+pub(crate) fn ordered_turns(activation: impl Fn(GameAction) -> Option<u32>) -> impl Iterator<Item = Direction> {
+    let mut turns = [
+        (GameAction::MoveUp, Direction::Up),
+        (GameAction::MoveDown, Direction::Down),
+        (GameAction::MoveLeft, Direction::Left),
+        (GameAction::MoveRight, Direction::Right),
+    ].map(|(action, direction)| (activation(action), direction));
+    turns.sort_by_key(|(serial, _)| *serial);
+    turns.into_iter().filter_map(|(serial, direction)| serial.map(|_| direction))
 }

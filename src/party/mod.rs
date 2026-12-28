@@ -133,15 +133,18 @@ impl SnakeGame {
         let Some(playing) = &mut self.party.playing else { return };
         let seats = &self.party.seats;
         for dog in &mut playing.rules.dogs {
-            for (action, direction) in [
-                (GameAction::MoveUp, Direction::Up),
-                (GameAction::MoveDown, Direction::Down),
-                (GameAction::MoveLeft, Direction::Left),
-                (GameAction::MoveRight, Direction::Right),
-            ] {
-                if seats.just_activated(player(dog.seat), action, ctx.input, ctx.players) {
-                    dog.buffer(direction);
+            let seat = player(dog.seat);
+            for direction in crate::gameplay::ordered_turns(|action| {
+                if !seats.just_activated(seat, action, ctx.input, ctx.players) {
+                    return None;
                 }
+                if seats.is_local(seat) {
+                    ctx.players.direction_activation_serial(seat, action, ctx.input)
+                } else {
+                    ctx.input.remote_players().player(seat)?.first_action_activation_serial(action)
+                }
+            }) {
+                dog.buffer(direction);
             }
         }
         let gone: Vec<usize> = playing.rules.dogs.iter().map(|dog| dog.seat).filter(|&seat| seats.has_lapsed(player(seat))).collect();

@@ -344,3 +344,17 @@ fn a_badge_stays_with_its_dog_when_the_editors_camera_pans_and_zooms() {
     let expected = dragged + (panned - dragged) * 1.1;
     assert!(zoomed.distance(expected) < 2.0, "the badge went from {panned} to {zoomed}, not to {expected}");
 }
+
+#[test]
+fn guest_corner_arriving_in_one_frame_keeps_the_order_of_the_swipe() {
+    let mut harness = in_a_match(&[1]);
+    let dog = &mut rules(&mut harness).dogs[1];
+    dog.direction = Direction::Down;
+    dog.cells = crate::gameplay::starting_body(dog.cells[0], dog.direction, dog.length).into();
+    harness.step(FRAME, &[press(1, REMOTE_ACTION_MOVE_RIGHT), press(1, REMOTE_ACTION_MOVE_UP)]);
+    let guest = &rules(&mut harness).dogs[1];
+    assert_eq!(guest.direction, Direction::Right);
+    assert_eq!(guest.turns, [Direction::Up]);
+    harness.steps(12, FRAME);
+    assert_eq!(rules(&mut harness).dogs[1].direction, Direction::Up);
+}
