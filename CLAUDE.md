@@ -99,7 +99,7 @@ Still open: **Frank's final name** (a working name, Jesse's to settle), and **th
 - **One rule resolves every tick**: `resolve_step` takes any number of dogs from the board as it stood, and `resolve_versus_step` is its two-dog case. No dog is moved before another is judged.
 - **Growth is known before the collisions**: on a step where every dog grows, a tail does not move away and is solid.
 - **Who holds a seat comes from the engine's `PartySeats`**, never from who is pressing something. A leaver goes out after the grace; an arrival waits for the next match.
-- **A party wears no outfits.** Its dogs draw from `Sheets::plain_dogs`, and its pause menu has no Profile row: color and number tell eight dogs apart. Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
+- **Everyone runs in their own outfit, letters and color.** They come from `ctx.identities`; a guest who has chosen nothing runs in one of the two `Sheets::plain_dogs`. A dog that is out keeps the badge it had, and the result keeps the winner's letters after they leave (`PartyResult`). Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
 - Dogs are told apart by the colored ground under them and a numbered badge, because there is art for two.
 - **Only the host's machine moves the lobby and the result screen.** The classic modes and the title hear the first two seats (`CLASSIC_SEATS`). No achievement or score comes from a party.
 
@@ -154,8 +154,8 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The build with the player creator is `/games/bratdog/v22/`, with the modelled Frank, so the
-  next game build is v23. The editor, with the same Frank, is
+- The build with the player creator is `/games/bratdog/v21/`, with the modelled Frank.
+  v22 adds outfits, letters and colors in the party, and v23 adds ordered touch turns. The next game build is v24. The editor, with the same Frank, is
   `/playground/snake/v11/`; its next build is v12. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;

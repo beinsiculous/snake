@@ -115,11 +115,13 @@ impl Game for SnakeGame {
 
         let tex = ctx.assets.create_solid_color(1, 1, [255, 255, 255, 255]).unwrap();
         self.sheets.white = tex.id;
-        self.sheets.seat_colors = std::array::from_fn(|seat| {
-            let color = seat_color(PlayerId(seat as u8));
-            let channels = [color.r, color.g, color.b, 1.0].map(|channel| (channel * 255.0).round() as u8);
-            ctx.assets.create_solid_color(1, 1, channels).unwrap().id
-        });
+        self.sheets.player_colors = PlayerColor::ALL
+            .map(|choice| {
+                let color = choice.color();
+                let channels = [color.r, color.g, color.b, 1.0].map(|channel| (channel * 255.0).round() as u8);
+                (choice, ctx.assets.create_solid_color(1, 1, channels).unwrap().id)
+            })
+            .to_vec();
         self.title_art = TitleArt::load(ctx.assets, TITLE_ART);
 
         // Every sheet's path and cell is in `constants.rs`'s sheets block; each PNG and
@@ -127,8 +129,8 @@ impl Game for SnakeGame {
         let grill = load_sheet(ctx.assets, &FRANK);
         // The second coat is optional on the web, as every outfit is.
         let second = ctx.assets.load_sprite_sheet(FRANK_PLAYER_TWO.path).unwrap_or_else(|_| grill.clone());
-        self.sheets.plain_dogs = [grill.clone(), second];
-        self.sheets.dogs = self.sheets.plain_dogs.clone().map(wardrobe::DogLook::bare);
+        self.sheets.plain_dogs = [grill.clone(), second].map(wardrobe::DogLook::bare);
+        self.sheets.dogs = self.sheets.plain_dogs.clone();
         self.wardrobe = Some(wardrobe::load(ctx, &grill));
         self.sheets.pretzel = load_sheet(ctx.assets, &PRETZEL);
         self.sheets.cheese_bite = load_sheet(ctx.assets, &CHEESE_BITE);

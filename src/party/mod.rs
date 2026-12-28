@@ -18,7 +18,7 @@ use crate::constants::*;
 use crate::effects;
 use crate::types::*;
 use rules::{Party, PartyEvent, BOARD};
-use view::PartyCast;
+use view::{PartyArt, PartyCast};
 
 const PARTY_MIN_PLAYERS: usize = 2;
 /// How long a result stays up before a press may start the next match, so a turn meant for the
@@ -36,6 +36,10 @@ pub(crate) struct PartyMode {
 struct PartyMatch {
     rules: Party,
     cast: PartyCast,
+    /// Each dog's badge, in the rules' order. One that is out keeps its last, whoever sits there now.
+    badges: Vec<SeatBadge>,
+    /// Who won and what they were called, once the match is over.
+    result: Option<PartyResult>,
     seconds_since_result: f32,
 }
 
@@ -62,42 +66,55 @@ fn player(seat: usize) -> PlayerId {
     PlayerId(seat as u8)
 }
 
-fn seat_color_vec(seat: usize) -> Vec4 {
-    let color = seat_color(player(seat));
-    Vec4::new(color.r, color.g, color.b, 1.0)
-}
-
-/// What a phone that arrives, or returns, is told: its dog, that it waits, or how the match it
-/// missed ended.
-fn arrival_cue(guest: PlayerId, rules: &Party, has_lapsed: bool) -> RoomCue {
-    if let Some(winners) = &rules.winners {
-        return result_cue(guest, &winners.iter().copied().map(player).collect::<Vec<_>>());
+/// What a phone that arrives, returns or is known by something new is told: its dog, that it waits,
+/// or how the match it missed ended.
+fn arrival_cue(identities: &SeatIdentities, guest: PlayerId, playing: &PartyMatch, has_lapsed: bool) -> RoomCue {
+    if let Some(result) = &playing.result {
+        return result.cue(identities, guest);
     }
-    let is_running = !has_lapsed && rules.dogs.iter().any(|dog| dog.seat == guest.index() && dog.is_running());
-    seat_cue(guest, if is_running { "Bratdog" } else { "You're in the next match" })
+    let is_running = !has_lapsed && playing.rules.dogs.iter().any(|dog| dog.seat == guest.index() && dog.is_running());
+    identities.room_cue(guest, if is_running { "Bratdog" } else { "You're in the next match" })
 }
 
 impl SnakeGame {
     pub(crate) fn start_party(&mut self, ctx: &mut GameContext) {
         self.leave_party_match(ctx.world);
+        // The creator may have stood over the lobby while people came and went.
+        self.party.seats.update(ctx.input, ctx.players, false);
         if !self.party.can_start() {
             // A room that emptied after the last match fills up again in the lobby.
             self.state = GameState::ModeSelect { selection: 0 };
             return;
         }
+        self.seat_players(ctx);
         let seats: Vec<usize> = self.party.seats.present().map(PlayerId::index).collect();
         let rules = Party::new(&seats, self.chaos_mode, self.party.match_number);
         self.party.match_number = self.party.match_number.wrapping_add(1);
+        let badges = rules.dogs.iter().map(|dog| ctx.identities.badge(player(dog.seat))).collect();
         let cast = PartyCast::spawn(ctx.world, &self.sheets, &rules);
-        self.party.playing = Some(PartyMatch { rules, cast, seconds_since_result: 0.0 });
+        self.party.playing = Some(PartyMatch { rules, cast, badges, result: None, seconds_since_result: 0.0 });
         self.play_time = 0.0;
+        self.show_party(ctx);
         self.apply_theme(ctx.world);
         self.state = GameState::Party;
         self.party.seats.clear_lapses();
         self.music.restart(ctx);
-        for guest in self.party.seats.present() {
-            ctx.emit_room_cue(&seat_cue(guest, "Bratdog"));
+        for guest in self.party.seats.tell_everyone(ctx.identities) {
+            ctx.emit_room_cue(&ctx.identities.room_cue(guest, "Bratdog"));
         }
+    }
+
+    /// Draw the match as the rules have it, everyone in what they wear. Nothing with no match on.
+    pub(crate) fn show_party(&mut self, ctx: &mut GameContext) {
+        let Some(playing) = &mut self.party.playing else { return };
+        let identities = PartyResult::shown(&playing.result, ctx.identities);
+        for (dog, badge) in playing.rules.dogs.iter().zip(&mut playing.badges) {
+            if dog.is_running() && !self.party.seats.has_lapsed(player(dog.seat)) {
+                *badge = identities.badge(player(dog.seat));
+            }
+        }
+        let dressed = PartyArt { sheets: &self.sheets, wardrobe: self.wardrobe.as_ref(), identities };
+        playing.cast.follow(ctx.world, &dressed, &playing.rules, self.play_time);
     }
 
     /// Put the party away and let its local partner go. Safe with no match on.
@@ -118,14 +135,15 @@ impl SnakeGame {
             self.reset_to_title(ctx.world);
             return;
         };
-        for guest in self.party.seats.just_connected() {
-            ctx.emit_room_cue(&arrival_cue(guest, &playing.rules, self.party.seats.has_lapsed(guest)));
+        for guest in self.party.seats.to_tell(ctx.identities) {
+            ctx.emit_room_cue(&arrival_cue(ctx.identities, guest, playing, self.party.seats.has_lapsed(guest)));
         }
-        if playing.rules.winners.is_some() {
+        if playing.result.is_some() {
             self.update_party_result(ctx);
             return;
         }
         if self.pause_holds(ctx) {
+            self.show_party(ctx);
             return;
         }
         self.play_time += ctx.delta_time;
@@ -150,24 +168,26 @@ impl SnakeGame {
         let gone: Vec<usize> = playing.rules.dogs.iter().map(|dog| dog.seat).filter(|&seat| seats.has_lapsed(player(seat))).collect();
         let events = playing.rules.step(ctx.delta_time, &gone);
         self.party.seats.clear_lapses();
-        playing.cast.follow(ctx.world, &self.sheets, &playing.rules, self.play_time);
+        self.show_party(ctx);
         for event in events {
             self.show_party_event(ctx, event);
         }
-        if let Some(winners) = self.party.playing.as_ref().and_then(|playing| playing.rules.winners.clone()) {
-            let winners: Vec<PlayerId> = winners.into_iter().map(player).collect();
-            for cue in result_cues(&self.party.seats, &winners) {
+        let Some(playing) = &mut self.party.playing else { return };
+        if let Some(winners) = &playing.rules.winners {
+            let result = PartyResult::new(ctx.identities, winners.iter().copied().map(player));
+            for cue in result.cues(ctx.identities, &self.party.seats) {
                 ctx.emit_room_cue(&cue);
             }
+            playing.result = Some(result);
         }
     }
 
     fn update_party_result(&mut self, ctx: &mut GameContext) {
         let input = MenuInput::read_local(ctx.input);
-        let Some(playing) = &mut self.party.playing else { return };
         // The dogs stand still, but the winner wags on and swallows its last bite.
         self.play_time += ctx.delta_time;
-        playing.cast.follow(ctx.world, &self.sheets, &playing.rules, self.play_time);
+        self.show_party(ctx);
+        let Some(playing) = &mut self.party.playing else { return };
         playing.seconds_since_result += ctx.delta_time;
         if playing.seconds_since_result < RESULT_SECONDS {
             return;
@@ -196,7 +216,9 @@ impl SnakeGame {
             }
             PartyEvent::Out { head, .. } => {
                 let at = BOARD.cell_to_world(head);
-                ctx.particles.spawn_burst(at, &effects::death_burst(&theme, self.sheets.white, seat_color_vec(seat)));
+                let color = playing.badges[dog].color.color();
+                let color = Vec4::new(color.r, color.g, color.b, 1.0);
+                ctx.particles.spawn_burst(at, &effects::death_burst(&theme, self.sheets.white, color));
                 self.music.death(ctx);
                 ctx.emit_room_cue(&RoomCue::haptic(player(seat), "eliminate"));
             }
