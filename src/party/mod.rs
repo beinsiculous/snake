@@ -142,7 +142,7 @@ impl SnakeGame {
             self.update_party_result(ctx);
             return;
         }
-        if self.pause_holds(ctx) {
+        if self.pause_holds(ctx, MAX_PARTY_SEATS) {
             self.show_party(ctx);
             return;
         }
