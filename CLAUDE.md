@@ -155,7 +155,7 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
 - The build with the player creator is `/games/bratdog/v21/`, with the modelled Frank, so the
-  next game build is v21. The next editor build uses `/playground/snake/v11/`;
+  next game build is v22. The next editor build uses `/playground/snake/v11/`;
   the site's editor is still v10, with the drawn one. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;
