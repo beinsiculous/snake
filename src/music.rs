@@ -6,12 +6,9 @@
 //! play short quiet rounded clicks, never keys still in the input buffer. Death's low
 //! chord uses the game source; pause navigation walks the playful jam counter-line.
 //! The tick still sends turns, snacks, then deaths in dog order. Long frames run
-//! whole ticks in order. GameMusic owns restart, pause-jam latch, pulse and telemetry.
+//! whole ticks in order. GameMusic owns restart, pause-jam latch and telemetry.
 
 use engine_core::prelude::*;
-
-use crate::constants::{GRID_IMPULSE_EAT_RADIUS, GRID_IMPULSE_EAT_STRENGTH};
-use crate::gameplay::ripple_grid;
 
 /// The song under the asset base: an agent's first cut, under `ai/music` until a person's
 /// pass promotes it.
@@ -22,12 +19,9 @@ pub(crate) const SNACK_TWO_BINDING: &str = "snack_two";
 pub(crate) const TURN_BINDING: &str = "turn";
 pub(crate) const DEATH_BINDING: &str = "death";
 pub(crate) const MENU_BINDING: &str = "menu";
-/// A beat that is not a bar line ripples under the dogs' heads at this share of a snack's
-/// ripple; zero pulses on the bars only.
-pub(crate) const BEAT_PULSE_FRACTION: f32 = 0.25;
 
 /// What the game itself sent, beside the conductor's counters: what a listener's ear is
-/// checked against. The jam and the pulse are counted by `GameMusic`.
+/// checked against. The jam is counted by `GameMusic`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct MusicCounts {
     pub(crate) snacks: u64,
@@ -44,9 +38,6 @@ pub(crate) struct Music {
     /// call order recorded for the same-frame order tests, never reconstructed.
     #[cfg(test)]
     pub(crate) triggered: Vec<&'static str>,
-    /// Where this frame's beat rippled, if it did: the anchors as the game passed them.
-    #[cfg(test)]
-    pub(crate) pulsed_at: Vec<Vec2>,
 }
 
 impl Default for Music {
@@ -56,8 +47,6 @@ impl Default for Music {
             counts: MusicCounts::default(),
             #[cfg(test)]
             triggered: Vec::new(),
-            #[cfg(test)]
-            pulsed_at: Vec::new(),
         }
     }
 }
@@ -103,34 +92,15 @@ impl Music {
         }
     }
 
-    /// A running match's frame: on a bar line a snack's ripple under each live dog's head,
-    /// on another beat a share of it. Never under the pause menu, whose frozen grid discards
-    /// what it is given.
-    pub(crate) fn pulse(&mut self, ctx: &mut GameContext, heads: &[Vec2]) {
-        let strength = match self.game.beat_pulse(ctx) {
-            Some(BeatPulse::Bar) => GRID_IMPULSE_EAT_STRENGTH,
-            Some(BeatPulse::Beat) => GRID_IMPULSE_EAT_STRENGTH * BEAT_PULSE_FRACTION,
-            None => return,
-        };
-        #[cfg(test)]
-        self.pulsed_at.extend_from_slice(heads);
-        for &head in heads {
-            ripple_grid(ctx.world, head, strength, GRID_IMPULSE_EAT_RADIUS);
-        }
-    }
-
     /// Every frame, whatever the state: the engine's frame ring, telemetry and refusal
     /// lines, the telemetry ending in the game's counts.
     pub(crate) fn update(&mut self, ctx: &mut GameContext) {
         #[cfg(test)]
-        {
-            self.triggered.clear();
-            self.pulsed_at.clear();
-        }
-        let (counts, jam_units, pulsed) = (self.counts, self.game.jam_units(), self.game.pulsed());
+        self.triggered.clear();
+        let (counts, jam_units) = (self.counts, self.game.jam_units());
         self.game.update(ctx, || {
             format!(
-                "snacks={} turns={} deaths={} jam_units={jam_units} pulsed={pulsed}",
+                "snacks={} turns={} deaths={} jam_units={jam_units}",
                 counts.snacks, counts.turns, counts.deaths
             )
         });

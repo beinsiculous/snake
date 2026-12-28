@@ -35,7 +35,7 @@ pub(crate) fn piece_for(toward_head: Option<IVec2>, cell: IVec2, toward_tail: Op
 
 /// The synced art's directory, anchored to the crate so the working directory never
 /// matters.
-fn asset_base() -> PathBuf {
+pub(crate) fn asset_base() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("assets")
 }
 

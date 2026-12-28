@@ -49,7 +49,7 @@ impl SnakeGame {
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &item) in TITLE_ITEMS.iter().enumerate() {
             let label = if item == crate::menu::TitleItem::TwoPlayerVersus {
-                ctx.touch.wording(title_label(item), "Versus (P2 on pad or keys)")
+                ctx.touch.wording(title_label(item), "Versus (2nd on pad or keys)")
             } else {
                 title_label(item)
             };
@@ -161,7 +161,7 @@ impl SnakeGame {
                 DeathCause::Meatball => "ROLLED BY A MEATBALL".into(),
                 DeathCause::OtherSnake | DeathCause::HeadOn => "GAME OVER".into(),
             },
-            GameResult::Winner { player, .. } => format!("PLAYER {player} WINS"),
+            GameResult::Winner { player, .. } => format!("{} WINS", ctx.identities.label(PlayerId(player - 1))),
             GameResult::Draw => "DRAW".into(),
         };
         let detail = match self.mode {
@@ -174,7 +174,8 @@ impl SnakeGame {
             GameMode::TwoPlayerVersus | GameMode::Party => {
                 let p1 = self.snakes.first().map(|s| s.score).unwrap_or(0);
                 let p2 = self.snakes.get(1).map(|s| s.score).unwrap_or(0);
-                format!("P1 {p1}    -    P2 {p2}")
+                let [first, second] = [PlayerId::P1, PlayerId::P2].map(|player| ctx.identities.label(player));
+                format!("{first} {p1}    -    {second} {p2}")
             }
         };
         let style = self.menu_style();

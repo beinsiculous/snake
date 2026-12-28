@@ -15,7 +15,7 @@ fn the_touch_title_explains_versus_and_opens_players() {
         let mut harness = title_harness();
         harness.use_phone(screen);
         harness.steps(3, FRAME);
-        assert!(harness.draws_text("Versus (P2 on pad or keys)"));
+        assert!(harness.draws_text("Versus (2nd on pad or keys)"));
         let players = harness.context(|game, ctx| {
             let panel = title_layout(
                 "",
@@ -67,7 +67,7 @@ fn portrait_phone_score_and_length_stay_at_least_twelve_css_px_in_the_top_bar() 
         draft.select(Seat::Two, Some(rue)).unwrap();
         roster.apply(&draft).unwrap();
         run.context(|game, ctx| {
-            game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.frank, roster));
+            game.wardrobe = Some(crate::wardrobe::load_coats(ctx, &game.sheets.dogs[0].coat, roster));
         });
         run.use_phone(PhoneScreen::Portrait);
         run.steps(2, FRAME);

@@ -16,28 +16,34 @@ The game depends on the `insiculous_2d` engine by relative path (`../../insiculo
 
 ## Local players
 
-Each outfit is one matched tileset. `wardrobe.rs` switches the live map's
-tileset in place, preserving the cells, buffered turns and next tick. Its
-preview and HUD use the same head, corner and tail clips as the board. Check
+Each dog wears up to three pieces over its coat: a costume on the body, a collar
+and something on the head. Every piece is its own sheet with the coat's grid and
+clips, so a new one is a sheet per coat, a line in `GEAR` and its slot. On the
+floor each is a `Tilemap` just over the dog's own, and `body::dress` copies the
+dog's tiles into it. A change of clothes preserves the cells, buffered turns and
+next tick. The preview and HUD use the same head, corner and tail clips as the board. Check
 the joins as a dog turns and the still tail when the head is hurt.
-`player_labels.rs` keeps seat numbers beside the heads and off the snacks.
+`player_labels.rs` keeps each player's letters beside the heads and off the snacks.
 
-The title menu allows changes to both seats. Pause allows outfit changes for
-active local players. Run the engine wardrobe update before handling game
-input and keep the pause clock stopped while editing. Names come from
-`Wardrobe::label`, which hides them while a Party Room shares the screen.
-Keep seat numbers visible even when names are hidden. The editor uses a
-temporary roster. Browser profiles live in `beinsiculous.games.bratdog.players`
-and native profiles in `bratdog.players.json`. Scores and achievements
-stay in the existing device slots.
+The engine's creator (`players_menu::Wardrobe`, `with_codes`) asks for letters, a color, a look
+and gear before a profile's first match: `start_when_players_are_ready` stands between the menu and
+the match, and `update.begin` starts it once everybody is ready. Pause changes the looks of local
+players in the current mode, and a new code waits for the next match (`begin_match`). The engine
+filters out remote seats. Run the wardrobe update before handling game input and keep the pause
+clock stopped while editing. Call a player by `ctx.identities.label` and `.color`, never by a seat
+number. `Wardrobe::label` is the longer name beside it, hidden while a Party Room shares the
+screen. The editor uses a temporary roster. On the site players live on the site's profile, and
+those saved before that in `beinsiculous.games.bratdog.players` are only read. A native build keeps
+`bratdog.players.json`. `list_wardrobe` lists the same looks for the site's player page. Scores and
+achievements stay in the existing device slots.
 
 ## Architecture
 
-This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — snake re-skinned into the Deion world: Frank the bratwurst dachshund in a kitchen, built on the in-house `insiculous_2d` ECS engine. `SnakeGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and spawns the kitchen floor, its wall and the grid backdrop; achievements register in `register_achievements()`, which the engine calls before the window opens; `cargo run -- --achievements-manifest <path>` exports the list; `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/bratdog/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
+This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — snake re-skinned into the Deion world: Frank the bratwurst dachshund in a kitchen, built on the in-house `insiculous_2d` ECS engine. `SnakeGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and spawns the kitchen floor, its wall and the camera on them; achievements register in `register_achievements()`, which the engine calls before the window opens; `cargo run -- --achievements-manifest <path>` exports the list; `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/bratdog/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
 
 **State machine drives everything.** `GameState` (types.rs) is matched at the top of `update()` in main.rs: `TitleScreen` / `ModeSelect` / `Achievements` dispatch to handlers in `menu.rs`; everything else (`Playing`, `GameOver`) falls through to `update_gameplay()` in `gameplay/mod.rs`. Flow is Title (1 Player / 2 Player Versus / Achievements / Exit) → ModeSelect (which is the **chaos-mode** select — the player-count choice already happened on the title) → Playing ↔ GameOver. Match lifecycle (`start_game`, `reset_to_title`) lives in `gameplay/mod.rs`, and the song in `src/music.rs` (§ Music); every frame ends with `update_entity_visibility()` (gameplay sprites are hidden on menu screens) and `draw_ui()` (drawing.rs).
 
-**Pure rules / entity wiring split.** All grid rules are plain-data functions in `src/gameplay/rules.rs` — `next_direction`, `step_snake`, `resolve_versus_step`, `versus_result`, `place_food`, `tick_interval`, `food_count`, `walls_wrap`, `versus_spawn`, `starting_body`, and the drawing rules `piece_for` (which of Frank's pieces a body cell shows, wrap seams included), `step_direction` and `snack_for`. No entities, no `GameContext`, fully headless-testable. The `SnakeGame` methods in `gameplay/mod.rs` turn their outcomes into entities, particles, grid ripples, and achievements. Keep new rules on the pure side of this line.
+**Pure rules / entity wiring split.** All grid rules are plain-data functions in `src/gameplay/rules.rs` — `next_direction`, `step_snake`, `resolve_versus_step`, `versus_result`, `place_food`, `tick_interval`, `food_count`, `walls_wrap`, `versus_spawn`, `starting_body`, and the drawing rules `piece_for` (which of Frank's pieces a body cell shows, wrap seams included), `step_direction` and `snack_for`. No entities, no `GameContext`, fully headless-testable. The `SnakeGame` methods in `gameplay/mod.rs` turn their outcomes into entities, particles, and achievements. Keep new rules on the pure side of this line.
 
 **Tick-based movement, not per-frame.** `tick_timer` counts down by `ctx.delta_time`; a `while tick_timer <= 0.0` loop calls `advance()` once per elapsed tick, so a slow frame can run multiple grid steps. The interval comes from `tick_interval(chaos_mode, total_foods_eaten())` — total across *both* snakes in versus, so either player's eating speeds the shared clock in Insane-family modes.
 
@@ -51,11 +57,11 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 **Food placement is deterministic.** `place_food(occupied, seed)` hashes the seed to a cell and linear-probes to the first free one; seeds come from `frame_count` (+ a salt per pellet). `place_food` returns `None` only on a full board (`spawn_missing_food` treats that as "player has won Snake" and stops). Food respawn during a versus eat happens *after* both snakes advance, so a fresh pellet avoids both final positions. The pellet's snack — pretzel, cheese bite or bacon bone, all worth the same — is `snack_for(seed)`, read from a salted hash's high bits: the same hash modulo 3 would stripe the snacks by column, since 24 is a multiple of 3.
 
-**Chaos modes** (engine `ChaosMode`, meaning defined here — see `mode_hint` in menu.rs): **Insane** = faster base tick that shrinks by `INSANE_TICK_STEP` per food eaten down to `INSANE_TICK_MIN`; **Ridiculous** = wrap-around walls (edges teleport; the ring draws its open sides — portals, not hazards) + two pellets on the board; **Insiculous** = both (`is_insane()`/`is_ridiculous()` both fire). `ChaosTheme::for_mode` supplies the accent layer — the grid backdrop's colour, the menus, the banner, the particle counts; nothing drawn is tinted by it. `apply_theme` pushes it onto the backdrop and writes the ring for the mode at `init`, `start_game` and `reset_to_title`. The runtime selection is mirrored into `ctx.chaos_mode` (read-write, engine persists it).
+**Chaos modes** (engine `ChaosMode`, meaning defined here — see `mode_hint` in menu.rs): **Insane** = faster base tick that shrinks by `INSANE_TICK_STEP` per food eaten down to `INSANE_TICK_MIN`; **Ridiculous** = wrap-around walls (edges teleport; the ring draws its open sides — portals, not hazards) + two pellets on the board; **Insiculous** = both (`is_insane()`/`is_ridiculous()` both fire). `ChaosTheme::for_mode` supplies the accent layer — the menus, the banner, the particle counts; nothing drawn is tinted by it. `apply_theme` writes the ring for the mode at `init`, `start_game` and `reset_to_title`. The runtime selection is mirrored into `ctx.chaos_mode` (read-write, engine persists it).
 
-**Pause** follows the engine's universal pattern (`PauseMenu` gate at the top of `update_gameplay`, pausable in `Playing` only): Resume skips the rest of the frame so the keypress can't leak; the play clock stops, so the wag freezes, and the engine holds the grid backdrop still under `time_scale`. The clock keeps running through game over, so a dead dog's hurt plays out behind the panel.
+**Pause** follows the engine's universal pattern (`PauseMenu` gate at the top of `update_gameplay`, pausable in `Playing` only): Resume skips the rest of the frame so the keypress can't leak; the play clock stops, so the wag freezes. The clock keeps running through game over, so a dead dog's hurt plays out behind the panel.
 
-**Visuals:** everything is synced Deion art at one art pixel per window pixel, pixel-snapped (`.with_pixel_snap(true)`): the kitchen floor and its wall are `Tilemap`s spawned in `init` that stay up under the menus; each dog is a `Tilemap`; each pellet is a sprite bobbing through its `idle`, and eating one spawns a detached `collect` one-shot kept in `collects` (entity and cell) so a restart or a quit ends it and no fresh pellet lands on it while it plays. **One draw depth per sheet** (`constants.rs`), nested floor, wall, the two dogs, the three snacks — the snacks over the dogs, or the head that just ate one would hide its collect. The engine's `GridBackdrop` draws over every sprite (`GridDrawOrder::OverSprites`) at `BACKDROP_ALPHA` — the floor is an opaque map, so a lattice behind the sprites would never show; eat and death events ripple it. Particle presets live in `effects.rs`, coloured by the caller (the snack's, the dog's; the white 1×1 in `Sheets.white` is their texture). Each player chooses a coat and collar. Menus use `MenuPanel`/`MenuStyle` chrome.
+**Visuals:** everything is synced Deion art at one art pixel per window pixel, pixel-snapped (`.with_pixel_snap(true)`): the kitchen floor and its wall are `Tilemap`s spawned in `init` that stay up under the menus; each dog is a `Tilemap`; each pellet is a sprite bobbing through its `idle`, and eating one spawns a detached `collect` one-shot kept in `collects` (entity and cell) so a restart or a quit ends it and no fresh pellet lands on it while it plays. **One draw depth per sheet** (`constants.rs`), nested floor, wall, the two dogs, the three snacks — the snacks over the dogs, or the head that just ate one would hide its collect. Particle presets live in `effects.rs`, coloured by the caller (the snack's, the dog's; the white 1×1 in `Sheets.white` is their texture). Each player chooses a coat and collar. Menus use `MenuPanel`/`MenuStyle` chrome.
 
 **Editor naming:** every spawned entity gets a `Name` component ("Frank", "Frank (player 2)", "Snack", "Kitchen Floor", "Kitchen Wall") so the editor hierarchy reads well — keep this for new entities.
 
@@ -65,7 +71,7 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 **Not localized** (unlike Pong/Frogger): all strings are hardcoded English; there is no `assets/locales/`. The assets are `assets/fonts/font.ttf` and the synced sprites under `assets/sprites/`.
 
-**Tests**: `src/gameplay_tests.rs` (direction/buffering, step/grow/death, food placement, chaos rules, versus resolution, the pieces and the wrap seams, the snacks) plus inline `mod tests` in `spawning.rs` (the layout, the ring), `achievements.rs` and `constants.rs` (the startup cards), and `src/flow_tests.rs` (the match through the engine's `GameHarness` over the synced art: every clip the game types is in its sidecar, the maps, the wag on tick frames, the hurt after a right-angle turn into a wall, a versus head-on, the ring per mode, the collect, quitting after a death, the HUD and banner clear of the ring, the depth ladder, fair versus spawns, pellets off playing collects, played-out collects forgotten, a held-back pellet returning; `flow_tests/gulp.rs` follows a bite from the snack to the tail, and holds the clips' direction to the art's pixels), `src/title_screen_tests.rs` (the title art and its menu) and `src/music_tests.rs` (the song through the harness's virtual clock: the sidecar, the committed meter, the moments and their sources, the dogs' lifecycle, the order within a tick, the pause jam, the pulse, the match start's identity rule, the missing bank). Everything is headless; new rules go into `rules.rs` precisely so they can be tested there.
+**Tests**: `src/gameplay_tests.rs` (direction/buffering, step/grow/death, food placement, chaos rules, versus resolution, the pieces and the wrap seams, the snacks) plus inline `mod tests` in `spawning.rs` (the layout, the ring), `achievements.rs` and `constants.rs` (the startup cards), and `src/flow_tests.rs` (the match through the engine's `GameHarness` over the synced art: every clip the game types is in its sidecar, the maps, the wag on tick frames, the hurt after a right-angle turn into a wall, a versus head-on, the ring per mode, the collect, quitting after a death, the HUD and banner clear of the ring, the depth ladder, fair versus spawns, pellets off playing collects, played-out collects forgotten, a held-back pellet returning; `flow_tests/gulp.rs` follows a bite from the snack to the tail, and holds the clips' direction to the art's pixels), `src/title_screen_tests.rs` (the title art and its menu) and `src/music_tests.rs` (the song through the harness's virtual clock: the sidecar, the committed meter, the moments and their sources, the dogs' lifecycle, the order within a tick, the pause jam, the match start's identity rule, the missing bank). Everything is headless; new rules go into `rules.rs` precisely so they can be tested there.
 
 ## Coordinate and scale conventions
 
@@ -78,7 +84,7 @@ This is a single-crate game (`insiculous_snake`), shipped as **Bratdog** — sna
 
 Shipped by the art revamp's batch 9 (`coordination/art-revamp/plan.md` at the working-set root; Jesse's rulings R8–R11, the decisions D48–D57):
 
-- **Frank** is a bratwurst dachshund drawn top-down from a modular sheet with four heads, four tails, two straights, four corners, four hurt clips and six gulps, baked from a 3D model (`deion_assets/scripts/sculpt_frank.py`; the `_overhead_3d` sheets). The title art still shows the drawn dog. Both players may wear either coat and accessory.
+- **Frank** is a bratwurst dachshund drawn top-down from a modular sheet with four heads, four tails, two straights, four corners, four hurt clips and six gulps, baked from a 3D model (`deion_assets/scripts/sculpt_frank.py`; the `ai_frank_*_3d` sheets). The title art is placed from the same model. Both players may wear either coat and accessory.
 - **The pellets** are three snacks — pretzel, cheese bite, bacon bone — chosen at random, worth the same.
 - **The arena** is a kitchen floor ringed by the counter's edge; the ring's sides are drawn open in the wrap modes.
 - The in-game and window title is **BRATDOG**; the site names it **Bratdog** at `/games/bratdog/`, the former `/games/snake/` redirecting there, and its web save keys are `beinsiculous.games.bratdog.*`, with the former `beinsiculous.games.snake.*` keys read at boot. The title screen draws Bratdog's title art (`ai_bratdog_title_480x288`) above its menu, laid out by the engine's `title_layout`; the panel keeps the BRATDOG text.
@@ -93,7 +99,7 @@ Still open: **Frank's final name** (a working name, Jesse's to settle), and **th
 - **One rule resolves every tick**: `resolve_step` takes any number of dogs from the board as it stood, and `resolve_versus_step` is its two-dog case. No dog is moved before another is judged.
 - **Growth is known before the collisions**: on a step where every dog grows, a tail does not move away and is solid.
 - **Who holds a seat comes from the engine's `PartySeats`**, never from who is pressing something. A leaver goes out after the grace; an arrival waits for the next match.
-- **A party wears no outfits.** Its dogs draw from `Sheets::plain_dogs`, and its pause menu has no Players row: color and number tell eight dogs apart. Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
+- **A party wears no outfits.** Its dogs draw from `Sheets::plain_dogs`, and its pause menu has no Profile row: color and number tell eight dogs apart. Badges go through `ctx.game_ui_camera()`, because a small window draws the kitchen smaller.
 - Dogs are told apart by the colored ground under them and a numbered badge, because there is art for two.
 - **Only the host's machine moves the lobby and the result screen.** The classic modes and the title hear the first two seats (`CLASSIC_SEATS`). No achievement or score comes from a party.
 
@@ -135,9 +141,8 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
 - Match restart requests a missing song, seeks this game's own song to its top, and
   leaves an editor audition of another song alone. Pause navigation retains its
   existing jam latch and labels. No hint text was added to the narrow pause panel.
-- Bar/beat pulses stay under live heads after the frame's ticks, skip dead dogs and
-  stop under pause. `GameMusic` retains failure/refusal reporting and telemetry:
-  snacks, turns, deaths, jam_units, pulsed and refused (`?telemetry=1` or
+- `GameMusic` retains failure/refusal reporting and telemetry:
+  snacks, turns, deaths, jam_units and refused (`?telemetry=1` or
   `BRATDOG_TELEMETRY=1`). Missing audio has no recorded fallback.
 - `assets/soundfonts/ai_bratdog.sf2` contains original finite exact-key MIDI Evil
   samples, five declared triggered slots, one layer per note and a bank below 4 MiB.
@@ -149,8 +154,8 @@ backing note-off and loaded end_tick are exactly 61440 (~58.182 seconds).
   slot and the `bratdog` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- `dev` of the site serves `/games/bratdog/v18/`, with the modelled Frank, so the
-  next game build is v19. The next editor build uses `/playground/snake/v11/`;
+- The build with the player creator is `/games/bratdog/v21/`, with the modelled Frank, so the
+  next game build is v22. The next editor build uses `/playground/snake/v11/`;
   the site's editor is still v10, with the drawn one. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Historical editor songs need their original bank and license restored from Git;

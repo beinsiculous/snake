@@ -54,13 +54,13 @@ const fn whole_cell(cell: Vec2) -> (Vec2, Vec2) {
 
 /// The starting grilled coat defines the grid shared by both dogs.
 pub(crate) const FRANK: SheetSpec = SheetSpec {
-    path: "sprites/ai_frank_grill_overhead_3d.png",
+    path: "sprites/ai_frank_grill_bare_3d.png",
     cell: DOG_CELL,
     bounds: whole_cell(DOG_CELL),
 };
 /// The second coat can be worn by either seat.
 pub(crate) const FRANK_PLAYER_TWO: SheetSpec = SheetSpec {
-    path: "sprites/ai_frank_smoked_overhead_3d.png",
+    path: "sprites/ai_frank_smoked_bare_3d.png",
     cell: DOG_CELL,
     bounds: whole_cell(DOG_CELL),
 };
@@ -113,6 +113,8 @@ pub(crate) const FLOOR_DEPTH: f32 = -2.0;
 pub(crate) const WALL_DEPTH: f32 = -1.5;
 pub(crate) const FRANK_DEPTH: f32 = -0.20;
 pub(crate) const FRANK_PLAYER_TWO_DEPTH: f32 = -0.15;
+/// How far each thing a dog wears stands over the last. All of it stays under the other dog.
+pub(crate) const WORN_DEPTH_STEP: f32 = 0.01;
 pub(crate) const PRETZEL_DEPTH: f32 = 0.20;
 pub(crate) const CHEESE_BITE_DEPTH: f32 = 0.25;
 pub(crate) const BACON_BONE_DEPTH: f32 = 0.30;
@@ -153,20 +155,10 @@ pub(crate) const PRETZEL_BURST_COLOR: Vec4 = rgb(0x9C6B3C);
 pub(crate) const CHEESE_BITE_BURST_COLOR: Vec4 = rgb(0xE8B23C);
 pub(crate) const BACON_BONE_BURST_COLOR: Vec4 = rgb(0xF4796F);
 
-/// The backdrop grid's alpha, well under the preset's resting value: the lattice reads
-/// over the kitchen floor without veiling it.
-pub(crate) const BACKDROP_ALPHA: f32 = 0.25;
-
 /// Collider outlines for the F1 overlay. Bratdog has no colliders, so the overlay draws
 /// nothing; the key is kept for parity with the other games.
 pub(crate) const DEBUG_COLLIDER_COLOR: Vec4 = Vec4::new(1.0, 0.2, 1.0, 0.9);
 pub(crate) const DEBUG_COLLIDER_EMISSIVE: f32 = 2.0;
-
-// Radial impulses kicked into the spring-mass background grid.
-pub(crate) const GRID_IMPULSE_EAT_STRENGTH: f32 = 220.0;
-pub(crate) const GRID_IMPULSE_EAT_RADIUS: f32 = 80.0;
-pub(crate) const GRID_IMPULSE_DEATH_STRENGTH: f32 = 700.0;
-pub(crate) const GRID_IMPULSE_DEATH_RADIUS: f32 = 160.0;
 
 // --- Achievements ---
 pub(crate) const LENGTH_MILESTONES: [usize; 3] = [10, 20, 35];

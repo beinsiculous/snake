@@ -15,24 +15,11 @@ use engine_core::prelude::*;
 use glam::IVec2;
 
 use crate::board::Board;
-use crate::body::retile_dog;
+use crate::body::{dress, retile_dog};
 use crate::constants::*;
 use crate::effects;
 use crate::spawning::{self, cell_to_world};
 use crate::types::*;
-
-/// Push a radial shockwave into the backdrop grid. The engine applies it to every
-/// backdrop on its next running frame.
-pub(crate) fn ripple_grid(world: &mut World, position: Vec2, strength: f32, radius: f32) {
-    ripple(world, GridImpulse::Radial { position, strength, radius, attractive: false });
-}
-
-/// The backdrop grid's colour for a chaos theme: its grid colour at the low alpha that
-/// lets the lattice read over the floor without veiling it.
-pub(crate) fn backdrop_color(theme: &ChaosTheme) -> Vec4 {
-    let grid = theme.grid_color;
-    Vec4::new(grid.x, grid.y, grid.z, BACKDROP_ALPHA)
-}
 
 impl SnakeGame {
     pub(crate) fn update_gameplay(&mut self, ctx: &mut GameContext) {
@@ -70,13 +57,6 @@ impl SnakeGame {
                 self.tick_timer += tick_interval(self.chaos_mode, self.total_foods_eaten());
                 self.advance(ctx);
             }
-            // The beat's ripple lands under the head this frame draws: after the frame's
-            // ticks, never on the cell a tick just left or the far edge of a wrap. A death
-            // in the ticks leaves `GameOver`, and the frame pulses nothing.
-            if self.state == GameState::Playing {
-                let heads = self.live_heads();
-                self.music.pulse(ctx, &heads);
-            }
         }
 
         // After every tick of the frame: the dogs' maps have one writer.
@@ -88,8 +68,8 @@ impl SnakeGame {
     }
 
     /// The pause gate: whether the rest of this frame belongs to the pause menu. While it is up the
-    /// whole match is frozen — no tick, no input, no timers, no wag; the engine holds the backdrop
-    /// still, and the overlay is drawn in the UI pass.
+    /// whole match is frozen — no tick, no input, no timers, no wag; the overlay is
+    /// drawn in the UI pass.
     pub(crate) fn pause_holds(&mut self, ctx: &mut GameContext) -> bool {
         self.pause.offer_players(self.state != GameState::Party);
         let action = self.pause.update_with_settings(ctx);
@@ -113,24 +93,15 @@ impl SnakeGame {
         self.pause.is_active()
     }
 
-    /// Rewrite every dog's body map from its cells and the play clock.
+    /// Rewrite every dog's body map from its cells and the play clock, and what it wears over it.
     pub(crate) fn retile_dogs(&self, world: &mut World) {
         for snake in &self.snakes {
             let sheet = self.sheets.dog(snake.dog);
             if let Some(map) = world.get_mut::<Tilemap>(snake.map) {
                 retile_dog(Board::CLASSIC, map, sheet, &snake.cells, self.play_time, snake.death_time, &snake.gulps);
             }
+            dress(world, snake.map, &snake.worn_maps, self.sheets.look(snake.dog));
         }
-    }
-
-    /// Where each live dog's head is: the beat pulse's anchors. A dead dog's is skipped.
-    fn live_heads(&self) -> Vec<Vec2> {
-        self.snakes
-            .iter()
-            .filter(|snake| snake.alive)
-            .filter_map(|snake| snake.cells.front())
-            .map(|&head| cell_to_world(head))
-            .collect()
     }
 
     /// Combined foods eaten across snakes — drives the shared tick pace.
@@ -269,7 +240,7 @@ impl SnakeGame {
     }
 
     /// Bookkeeping after snake `i`'s head grew onto `cell`: score, replace the eaten
-    /// snack with its collect and a fresh pellet elsewhere, crumbs and a ripple. The
+    /// snack with its collect and a fresh pellet elsewhere, and crumbs. The
     /// body itself needs nothing: the map is rewritten from `cells` after the tick.
     fn eat_food(&mut self, ctx: &mut GameContext, i: usize, cell: IVec2) {
         self.snakes[i].score += FOOD_POINTS;
@@ -289,7 +260,6 @@ impl SnakeGame {
             ctx.particles.spawn_burst(pos, &effects::food_burst(&theme, self.sheets.white, color));
         }
         self.spawn_missing_food(ctx.world);
-        ripple_grid(ctx.world, pos, GRID_IMPULSE_EAT_STRENGTH, GRID_IMPULSE_EAT_RADIUS);
         let dog = self.snakes[i].map;
         self.music.snack(ctx, i, dog);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId(i as u8), "hit"));
@@ -341,6 +311,7 @@ impl SnakeGame {
             self.start_party(ctx);
             return;
         }
+        self.seat_players(ctx);
         self.tick_timer = tick_interval(self.chaos_mode, 0);
         self.play_time = 0.0;
         self.step_time = 0.0;
@@ -370,22 +341,22 @@ impl SnakeGame {
         self.retile_dogs(ctx.world);
         self.state = GameState::Playing;
         self.music.restart(ctx);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Frank", "#3DFA7E"));
+        // Alone, both players' controls steer the one, so a guest in the second seat plays it too.
+        let second = if self.mode == GameMode::TwoPlayerVersus { PlayerId::P2 } else { PlayerId::P1 };
+        for (seat, player) in [(PlayerId::P1, PlayerId::P1), (PlayerId::P2, second)] {
+            let cue = ctx.identities.room_cue(player, "Dog");
+            ctx.emit_room_cue(&RoomCue { seat: seat.0, ..cue });
+        }
         for cue in watching_cues(CLASSIC_SEATS) {
             ctx.emit_room_cue(&cue);
-        }
-        if self.mode == GameMode::TwoPlayerVersus {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Bratdog 2", "#F5C451"));
-        } else {
-            // Both players' controls steer the one, so a guest in the second seat plays it too.
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Frank", "#F5C451"));
         }
     }
 
     /// Build a snake: its starting cells and its body map.
     fn build_snake(&self, world: &mut World, head: IVec2, direction: Direction, dog: Dog) -> SnakeState {
         let map = spawning::spawn_dog_map(world, Board::CLASSIC, self.sheets.dog(dog), dog);
-        let mut snake = SnakeState::new(dog, map);
+        let worn_maps = spawning::spawn_worn_maps(world, Board::CLASSIC, self.sheets.dog(dog), dog);
+        let mut snake = SnakeState::new(dog, map, worn_maps);
         snake.direction = direction;
         snake.cells.extend(starting_body(head, direction, START_LENGTH));
         snake
@@ -400,7 +371,6 @@ impl SnakeGame {
         let color = dog_art(snake.dog).burst_color;
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         ctx.particles.spawn_burst(head_pos, &effects::death_burst(&theme, self.sheets.white, color));
-        ripple_grid(ctx.world, head_pos, GRID_IMPULSE_DEATH_STRENGTH, GRID_IMPULSE_DEATH_RADIUS);
         self.music.death(ctx);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId(i as u8), "eliminate"));
     }
@@ -439,7 +409,9 @@ impl SnakeGame {
     /// hidden, so a dog's is despawned with its match.
     fn destroy_snakes_and_food(&mut self, world: &mut World) {
         for snake in self.snakes.drain(..) {
-            world.remove_entity(&snake.map).ok();
+            for map in snake.worn_maps.into_iter().chain([snake.map]) {
+                world.remove_entity(&map).ok();
+            }
         }
         for food in self.foods.drain(..) {
             world.remove_entity(&food.entity).ok();
@@ -457,21 +429,16 @@ impl SnakeGame {
         self.collects.retain(|collect| world.get::<Sprite>(collect.entity).is_some());
     }
 
-    /// Push the current `chaos_mode`'s look onto the live entities: the backdrop grid's
-    /// colour, and the wall's ring — open in the wrap modes, where the dog leaves by one
+    /// Push the current `chaos_mode`'s look onto the wall's ring — open in the wrap modes, where the dog leaves by one
     /// side and comes back by the other.
     pub(crate) fn apply_theme(&mut self, world: &mut World) {
-        let theme = ChaosTheme::for_mode(self.chaos_mode);
-        if let Some(grid) = self.backdrop.and_then(|backdrop| world.get_mut::<GridBackdrop>(backdrop)) {
-            grid.color = backdrop_color(&theme);
-        }
         if let Some(map) = self.wall.and_then(|wall| world.get_mut::<Tilemap>(wall)) {
             spawning::write_ring(map, &self.sheets.kitchen_wall, walls_wrap(self.chaos_mode));
         }
     }
 
-    /// Snacks only exist on screen outside the menu screens; the floor, the ring and
-    /// the grid stay up under the menus.
+    /// Snacks only exist on screen outside the menu screens; the floor and the ring
+    /// stay up under the menus.
     pub(crate) fn update_entity_visibility(&self, ctx: &mut GameContext) {
         let visible = matches!(self.state, GameState::Playing | GameState::GameOver { .. });
         let entities: Vec<EntityId> = self.foods.iter().map(|f| f.entity)

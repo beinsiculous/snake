@@ -243,8 +243,10 @@ fn a_badge_floats_over_its_dog_in_a_small_window_too() {
     let mut harness = in_a_match(&[1, 2]);
     // An editor build's kitchen has no camera of its own, so stand one there.
     harness.context(|game, ctx| {
-        let kitchen = game.backdrop.expect("the kitchen is up");
-        ctx.world.add_component(&kitchen, Camera::default().as_main_camera()).ok();
+        if game.view.is_none() {
+            let camera = ctx.world.spawn().with(Transform2D::default()).with(Camera::default().as_main_camera()).id();
+            game.view = Some(camera);
+        }
     });
     harness.set_window_size(Vec2::new(400.0, 300.0));
     harness.steps(2, FRAME);

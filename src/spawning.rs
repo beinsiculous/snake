@@ -12,6 +12,7 @@ use crate::board::Board;
 use crate::constants::*;
 use crate::gameplay::Snack;
 use crate::types::*;
+use crate::wardrobe::WORN_LAYERS;
 
 /// [`Board::cell_to_world`] on the classic board.
 pub(crate) fn cell_to_world(cell: IVec2) -> Vec2 {
@@ -52,6 +53,18 @@ pub(crate) fn spawn_dog_map(world: &mut World, board: Board, sheet: &SpriteSheet
         .with(Transform2D::new(board.cell_to_world(IVec2::new(0, board.rows - 1))))
         .with(grid_map(board, sheet, dog_art(dog).depth))
         .id()
+}
+
+/// The maps over a dog's own, for what it wears, innermost first. Empty until `body::dress`.
+pub(crate) fn spawn_worn_maps(world: &mut World, board: Board, sheet: &SpriteSheet, dog: Dog) -> [EntityId; WORN_LAYERS] {
+    std::array::from_fn(|layer| {
+        let depth = dog_art(dog).depth + (layer + 1) as f32 * WORN_DEPTH_STEP;
+        world.spawn()
+            .with(Name::new(format!("{} Worn {layer}", dog.name())))
+            .with(Transform2D::new(board.cell_to_world(IVec2::new(0, board.rows - 1))))
+            .with(grid_map(board, sheet, depth))
+            .id()
+    })
 }
 
 /// The ring's size in wall tiles: the grid in wall tiles, plus one tile each side.
@@ -105,24 +118,17 @@ pub(crate) fn write_ring(map: &mut Tilemap, sheet: &SpriteSheet, open: bool) {
     }
 }
 
-/// Spawn the deforming grid drawn over the floor: the engine simulates and draws it,
-/// gameplay events ripple it.
-pub(crate) fn spawn_backdrop(world: &mut World, theme: &ChaosTheme) -> EntityId {
-    let backdrop = world
-        .spawn()
-        .with(Name::new("Grid Backdrop"))
-        .with(Transform2D::new(Vec2::ZERO))
-        .with(GridBackdrop {
-            draw_order: GridDrawOrder::OverSprites,
-            color: crate::gameplay::backdrop_color(theme),
-            ..GridBackdrop::default()
-        });
-    // The backdrop stays at the kitchen center. An editor has its own movable camera.
-    if cfg!(feature = "editor") {
-        backdrop.id()
-    } else {
-        backdrop.with(Camera::default().as_main_camera()).id()
-    }
+/// Spawn the camera that shows the kitchen, which zooms out to fit a small window. An editor
+/// has its own movable camera, so there it is `None`.
+pub(crate) fn spawn_view(world: &mut World) -> Option<EntityId> {
+    (!cfg!(feature = "editor")).then(|| {
+        world
+            .spawn()
+            .with(Name::new("Kitchen View"))
+            .with(Transform2D::new(Vec2::ZERO))
+            .with(Camera::default().as_main_camera())
+            .id()
+    })
 }
 
 /// A snack's one state: its idle bob.

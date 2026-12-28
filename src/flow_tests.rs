@@ -193,8 +193,10 @@ fn an_eaten_snack_leaves_its_collect_over_the_dog_and_the_collect_ends_itself() 
     let collect = harness.game().collects.first().expect("a collect").entity;
     let world = harness.world();
     let collect_depth = world.get::<Sprite>(collect).expect("drawn").depth;
-    let dog_depth = world.get::<Tilemap>(harness.game().snakes[0].map).expect("a map").depth;
-    assert!(collect_depth > dog_depth, "the collect draws over the head that ate it");
+    let [.., outermost] = harness.game().snakes[0].worn_maps;
+    let dog_depth = world.get::<Tilemap>(outermost).expect("a map").depth;
+    assert!(collect_depth > dog_depth, "the collect draws over the head that ate it and all it wears");
+    assert!(dog_depth < dog_art(Dog::PlayerTwo).depth, "and none of it lies over the other dog");
     assert_eq!(world.get::<Transform2D>(collect).expect("placed").position, crate::spawning::cell_to_world(ahead));
 
     for _ in 0..40 {
@@ -213,12 +215,14 @@ fn quitting_to_the_title_after_a_death_leaves_no_dog_and_no_collect() {
     step_one_tick(&mut harness);
     assert!(matches!(harness.game().state, GameState::GameOver { .. }));
     let (map, collect) = (harness.game().snakes[0].map, harness.game().collects[0].entity);
+    let worn_maps = harness.game().snakes[0].worn_maps;
     assert!(harness.world().get::<Sprite>(collect).is_some(), "the collect is still playing");
 
     harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::Escape)]);
     harness.step(FRAME, &[InputEvent::KeyReleased(KeyCode::Escape)]);
     assert!(matches!(harness.game().state, GameState::TitleScreen { .. }));
     assert!(harness.world().get::<Tilemap>(map).is_none(), "the dog's map went with its match");
+    assert!(worn_maps.iter().all(|&worn| harness.world().get::<Tilemap>(worn).is_none()), "and so did what it wore");
     assert!(harness.world().get::<Sprite>(collect).is_none(), "the collect went with it");
     assert!(harness.game().snakes.is_empty() && harness.game().collects.is_empty());
 }

@@ -16,7 +16,6 @@ use engine_core::prelude::*;
 
 use crate::constants::*;
 use crate::effects;
-use crate::gameplay::ripple_grid;
 use crate::types::*;
 use rules::{Party, PartyEvent, BOARD};
 use view::PartyCast;
@@ -149,12 +148,9 @@ impl SnakeGame {
         let events = playing.rules.step(ctx.delta_time, &gone);
         self.party.seats.clear_lapses();
         playing.cast.follow(ctx.world, &self.sheets, &playing.rules, self.play_time);
-        let heads: Vec<Vec2> =
-            playing.rules.dogs.iter().filter_map(|dog| dog.cells.front()).map(|&head| BOARD.cell_to_world(head)).collect();
         for event in events {
             self.show_party_event(ctx, event);
         }
-        self.music.pulse(ctx, &heads);
         if let Some(winners) = self.party.playing.as_ref().and_then(|playing| playing.rules.winners.clone()) {
             let winners: Vec<PlayerId> = winners.into_iter().map(player).collect();
             for cue in result_cues(&self.party.seats, &winners) {
@@ -180,7 +176,7 @@ impl SnakeGame {
         }
     }
 
-    /// The burst, the ripple, the note and the phones' buzz each event has.
+    /// The burst, the note and the phones' buzz each event has.
     fn show_party_event(&mut self, ctx: &mut GameContext, event: PartyEvent) {
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         let Some(playing) = &self.party.playing else { return };
@@ -192,14 +188,12 @@ impl SnakeGame {
                 let at = BOARD.cell_to_world(snack.cell);
                 let burst = effects::food_burst(&theme, self.sheets.white, snack_art(snack.snack).burst_color);
                 ctx.particles.spawn_burst(at, &burst);
-                ripple_grid(ctx.world, at, GRID_IMPULSE_EAT_STRENGTH, GRID_IMPULSE_EAT_RADIUS);
                 self.music.snack(ctx, seat, map);
                 ctx.emit_room_cue(&RoomCue::haptic(player(seat), "score"));
             }
             PartyEvent::Out { head, .. } => {
                 let at = BOARD.cell_to_world(head);
                 ctx.particles.spawn_burst(at, &effects::death_burst(&theme, self.sheets.white, seat_color_vec(seat)));
-                ripple_grid(ctx.world, at, GRID_IMPULSE_DEATH_STRENGTH, GRID_IMPULSE_DEATH_RADIUS);
                 self.music.death(ctx);
                 ctx.emit_room_cue(&RoomCue::haptic(player(seat), "eliminate"));
             }

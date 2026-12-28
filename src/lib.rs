@@ -101,6 +101,10 @@ impl Game for SnakeGame {
         achievements::register_all(achievements);
     }
 
+    fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
+        wardrobe::listing()
+    }
+
     fn init(&mut self, ctx: &mut GameContext) {
         // Resolve against the configured asset base so the same relative
         // path works natively (game dir) and on the web (VFS keys).
@@ -120,23 +124,23 @@ impl Game for SnakeGame {
 
         // Every sheet's path and cell is in `constants.rs`'s sheets block; each PNG and
         // its `.sheet.ron` sidecar is a synced copy under `assets/sprites/`.
-        self.sheets.frank = load_sheet(ctx.assets, &FRANK);
-        self.sheets.frank_player_two = self.sheets.frank.clone();
+        let grill = load_sheet(ctx.assets, &FRANK);
         // The second coat is optional on the web, as every outfit is.
-        let second = ctx.assets.load_sprite_sheet(FRANK_PLAYER_TWO.path).unwrap_or_else(|_| self.sheets.frank.clone());
-        self.sheets.plain_dogs = [self.sheets.frank.clone(), second];
-        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets.frank));
+        let second = ctx.assets.load_sprite_sheet(FRANK_PLAYER_TWO.path).unwrap_or_else(|_| grill.clone());
+        self.sheets.plain_dogs = [grill.clone(), second];
+        self.sheets.dogs = self.sheets.plain_dogs.clone().map(wardrobe::DogLook::bare);
+        self.wardrobe = Some(wardrobe::load(ctx, &grill));
         self.sheets.pretzel = load_sheet(ctx.assets, &PRETZEL);
         self.sheets.cheese_bite = load_sheet(ctx.assets, &CHEESE_BITE);
         self.sheets.bacon_bone = load_sheet(ctx.assets, &BACON_BONE);
         self.sheets.kitchen_floor = load_sheet(ctx.assets, &KITCHEN_FLOOR);
         self.sheets.kitchen_wall = load_sheet(ctx.assets, &KITCHEN_WALL);
 
-        // The kitchen, its wall and the grid over them stay up under the menus. The dogs
+        // The kitchen and its wall stay up under the menus. The dogs
         // and the snacks spawn fresh on every `start_game()`.
         self.floor = Some(spawn_floor(ctx.world, &self.sheets.kitchen_floor));
         self.wall = Some(spawn_wall(ctx.world, &self.sheets.kitchen_wall));
-        self.backdrop = Some(spawn_backdrop(ctx.world, &ChaosTheme::for_mode(self.chaos_mode)));
+        self.view = spawn_view(ctx.world);
         self.apply_theme(ctx.world);
 
         self.music.start(ctx);
@@ -152,6 +156,8 @@ impl Game for SnakeGame {
             if self.pause.is_active() {
                 ctx.time_scale = self.pause.time_scale();
             }
+            // The last press on the creator starts the match, whose pieces were hidden until now.
+            self.update_entity_visibility(ctx);
             self.draw_ui(ctx);
             return;
         }
