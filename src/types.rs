@@ -171,12 +171,12 @@ pub(crate) struct Collect {
 /// Every loaded sheet, plus the white texture the particles use.
 pub(crate) struct Sheets {
     pub(crate) white: u32,
-    /// A 1x1 texture of each seat's color, for the ground under a party's dogs.
-    pub(crate) seat_colors: [u32; MAX_PARTY_SEATS],
+    /// A 1x1 texture of each color a player can have, for the ground under a party's dogs.
+    pub(crate) player_colors: Vec<(PlayerColor, u32)>,
     /// Each player's dog in what it wears.
     pub(crate) dogs: [DogLook; 2],
-    /// The two dogs as drawn, whatever the players wear: a party's.
-    pub(crate) plain_dogs: [SpriteSheet; 2],
+    /// The two dogs as drawn, for those in a party who asked for no outfit.
+    pub(crate) plain_dogs: [DogLook; 2],
     pub(crate) pretzel: SpriteSheet,
     pub(crate) cheese_bite: SpriteSheet,
     pub(crate) bacon_bone: SpriteSheet,
@@ -196,12 +196,9 @@ impl Sheets {
         &self.look(dog).coat
     }
 
-    /// The dog as drawn, in no player's outfit.
-    pub(crate) fn plain_dog(&self, dog: Dog) -> &SpriteSheet {
-        match dog {
-            Dog::Frank => &self.plain_dogs[0],
-            Dog::PlayerTwo => &self.plain_dogs[1],
-        }
+    /// The texture that is all `color`.
+    pub(crate) fn player_color(&self, color: PlayerColor) -> u32 {
+        self.player_colors.iter().find(|(known, _)| *known == color).map_or(self.white, |(_, texture)| *texture)
     }
 
     pub(crate) fn snack(&self, snack: Snack) -> &SpriteSheet {
@@ -217,9 +214,9 @@ impl Default for Sheets {
     fn default() -> Self {
         Self {
             white: 0,
-            seat_colors: [0; MAX_PARTY_SEATS],
+            player_colors: Vec::new(),
             dogs: std::array::from_fn(|_| DogLook::bare(SpriteSheet::placeholder())),
-            plain_dogs: std::array::from_fn(|_| SpriteSheet::placeholder()),
+            plain_dogs: std::array::from_fn(|_| DogLook::bare(SpriteSheet::placeholder())),
             pretzel: SpriteSheet::placeholder(),
             cheese_bite: SpriteSheet::placeholder(),
             bacon_bone: SpriteSheet::placeholder(),

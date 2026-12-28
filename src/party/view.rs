@@ -3,11 +3,12 @@
 use engine_core::prelude::*;
 use glam::IVec2;
 
-use super::player;
+use super::{player, PartyMatch};
 use super::rules::*;
-use crate::body::retile_dog;
-use crate::spawning::{grid_map, spawn_dog_map, spawn_snack};
+use crate::body::{dress, retile_dog};
+use crate::spawning::{grid_map, spawn_dog_map, spawn_snack, spawn_worn_maps};
 use crate::types::*;
+use crate::wardrobe::{DogLook, WORN_LAYERS};
 
 /// The colored ground under a dog: over the floor and the wall, under every dog.
 const GROUND_DEPTH: f32 = -1.0;
@@ -20,37 +21,63 @@ const FADED: Color = Color::new(0.5, 0.48, 0.55, 1.0);
 const CREAM: Color = Color::new(1.0, 0.96, 0.82, 1.0);
 const PANEL: Color = Color::new(0.075, 0.06, 0.12, 0.94);
 
+/// What everyone in the match is drawn with.
+pub(super) struct PartyArt<'a> {
+    pub(super) sheets: &'a Sheets,
+    pub(super) wardrobe: Option<&'a engine_core::players_menu::Wardrobe<DogLook>>,
+    pub(super) identities: &'a SeatIdentities,
+}
+
+impl PartyArt<'_> {
+    /// What the dog wears: its player's outfit, or one of the two coats as they come, turn about.
+    fn look(&self, dog: &PartyDog) -> &DogLook {
+        let own = self.wardrobe.and_then(|wardrobe| wardrobe.worn_by(player(dog.seat), self.identities));
+        own.unwrap_or(&self.sheets.plain_dogs[dog.seat % 2])
+    }
+
+    fn ground(&self, dog: &PartyDog) -> u32 {
+        self.sheets.player_color(self.identities.color(player(dog.seat)))
+    }
+}
+
 /// The entities of one match.
 pub(super) struct PartyCast {
     /// Each dog's body, in the rules' order.
     pub(super) dogs: Vec<EntityId>,
-    grounds: Vec<EntityId>,
+    /// What each dog wears over it.
+    pub(super) worn: Vec<[EntityId; WORN_LAYERS]>,
+    pub(super) grounds: Vec<EntityId>,
     snacks: Vec<(PartySnack, EntityId)>,
 }
 
 impl PartyCast {
+    /// The entities, empty until [`follow`](Self::follow) draws the match on them.
     pub(super) fn spawn(world: &mut World, sheets: &Sheets, rules: &Party) -> Self {
-        let dogs = rules.dogs.iter().map(|dog| spawn_dog_map(world, BOARD, sheets.plain_dog(art(dog)), art(dog))).collect();
-        let grounds = rules.dogs.iter().map(|dog| spawn_ground(world, sheets, dog.seat)).collect();
-        let mut cast = Self { dogs, grounds, snacks: Vec::new() };
-        cast.follow(world, sheets, rules, 0.0);
-        cast
+        let laid_out = &sheets.plain_dogs[0].coat;
+        let dogs = rules.dogs.iter().map(|dog| spawn_dog_map(world, BOARD, laid_out, art(dog))).collect();
+        let worn = rules.dogs.iter().map(|dog| spawn_worn_maps(world, BOARD, laid_out, art(dog))).collect();
+        let grounds = rules.dogs.iter().map(|dog| spawn_ground(world, dog.seat)).collect();
+        Self { dogs, worn, grounds, snacks: Vec::new() }
     }
 
     pub(super) fn despawn(self, world: &mut World) {
         let snacks = self.snacks.into_iter().map(|(_, entity)| entity);
-        for entity in self.dogs.into_iter().chain(self.grounds).chain(snacks) {
+        for entity in self.dogs.into_iter().chain(self.worn.into_iter().flatten()).chain(self.grounds).chain(snacks) {
             world.remove_entity(&entity).ok();
         }
     }
 
     /// Draw every dog and snack where the rules say it is.
-    pub(super) fn follow(&mut self, world: &mut World, sheets: &Sheets, rules: &Party, play_time: f32) {
+    pub(super) fn follow(&mut self, world: &mut World, art: &PartyArt<'_>, rules: &Party, play_time: f32) {
         for (index, dog) in rules.dogs.iter().enumerate() {
+            let look = art.look(dog);
             if let Some(map) = world.get_mut::<Tilemap>(self.dogs[index]) {
-                retile_dog(BOARD, map, sheets.plain_dog(art(dog)), &dog.cells, play_time, None, &dog.gulps);
+                map.tileset = look.coat.texture.id;
+                retile_dog(BOARD, map, &look.coat, &dog.cells, play_time, None, &dog.gulps);
             }
+            dress(world, self.dogs[index], &self.worn[index], look);
             if let Some(map) = world.get_mut::<Tilemap>(self.grounds[index]) {
+                map.tileset = art.ground(dog);
                 map.tiles.fill(0);
                 for &cell in &dog.cells {
                     map.tiles[BOARD.tile_slot(cell)] = 1;
@@ -66,24 +93,23 @@ impl PartyCast {
         });
         for &snack in &rules.snacks {
             if !self.snacks.iter().any(|(drawn, _)| *drawn == snack) {
-                self.snacks.push((snack, spawn_snack(world, BOARD, sheets.snack(snack.snack), snack.snack, snack.cell)));
+                self.snacks.push((snack, spawn_snack(world, BOARD, art.sheets.snack(snack.snack), snack.snack, snack.cell)));
             }
         }
     }
 }
 
-/// The two dogs there is art for, turn about; color and number tell the rest apart.
+/// Which of the two dogs a seat's maps are named and laid as.
 fn art(dog: &PartyDog) -> Dog {
     if dog.seat.is_multiple_of(2) { Dog::Frank } else { Dog::PlayerTwo }
 }
 
-fn spawn_ground(world: &mut World, sheets: &Sheets, seat: usize) -> EntityId {
+fn spawn_ground(world: &mut World, seat: usize) -> EntityId {
     let mut map = grid_map(BOARD, &SpriteSheet::placeholder(), GROUND_DEPTH + seat as f32 * GROUND_DEPTH_STEP);
-    map.tileset = sheets.seat_colors[seat];
     map.tile_uv_size = Vec2::ONE;
     world
         .spawn()
-        .with(Name::new(format!("Ground {}", seat_label(player(seat)))))
+        .with(Name::new(format!("Ground {}", seat + 1)))
         .with(Transform2D::new(BOARD.cell_to_world(IVec2::new(0, BOARD.rows - 1))))
         .with(map)
         .id()
@@ -99,7 +125,7 @@ impl SnakeGame {
             false => format!("Friends join from the party room. Player 2 here: press {left} or {right}."),
         };
         let wait = if self.party.can_start() { "Last dog running wins." } else { "It takes two dogs to start." };
-        draw_party_lobby(ctx.ui, ctx.window_size, ctx.touch.menu_scale(), &self.party.seats, [&join, wait], None);
+        draw_party_lobby(ctx.ui, ctx.window_size, ctx.touch.menu_scale(), &self.party.seats, ctx.identities, [&join, wait], None);
     }
 
     pub(crate) fn draw_party(&self, ctx: &mut GameContext) {
@@ -107,16 +133,16 @@ impl SnakeGame {
         let rules = &playing.rules;
         let view = ctx.game_ui_bounds();
         let camera = ctx.game_ui_camera();
-        self.draw_party_hud(ctx, view, camera.zoom, rules);
-        for dog in &rules.dogs {
+        self.draw_party_hud(ctx, view, camera.zoom, playing);
+        for (dog, shown) in rules.dogs.iter().zip(&playing.badges) {
             if let Some(&head) = dog.cells.front() {
                 let at = BOARD.cell_to_world(head);
                 let badge = camera.world_to_screen(at + Vec2::new(0.0, BADGE_LIFT));
-                draw_seat_badge(ctx.ui, badge, player(dog.seat), BADGE_TEXT * camera.zoom, None);
+                draw_seat_badge(ctx.ui, badge, shown, BADGE_TEXT * camera.zoom, None);
             }
         }
-        if let Some(winners) = &rules.winners {
-            self.draw_party_result(ctx, winners);
+        if let (Some(winners), Some(result)) = (&rules.winners, &playing.result) {
+            self.draw_party_result(ctx, winners, result);
         } else if let Some(seconds) = rules.ready_in() {
             let row = Rect::new(view.center().x - 190.0, view.bottom() - 41.0, 380.0, 34.0);
             ctx.ui.rect_rounded(row, PANEL, 8.0);
@@ -130,12 +156,13 @@ impl SnakeGame {
 
     /// Everyone's badge and length along the top, struck out for a dog that is out. The row shrinks
     /// with the kitchen, so it never covers the first cells.
-    fn draw_party_hud(&self, ctx: &mut GameContext, view: Rect, zoom: f32, rules: &Party) {
-        let step = view.width / rules.dogs.len().max(4) as f32;
-        for (index, dog) in rules.dogs.iter().enumerate() {
+    fn draw_party_hud(&self, ctx: &mut GameContext, view: Rect, zoom: f32, playing: &PartyMatch) {
+        let dogs = &playing.rules.dogs;
+        let step = view.width / dogs.len().max(4) as f32;
+        for (index, (dog, shown)) in dogs.iter().zip(&playing.badges).enumerate() {
             let center = Vec2::new(view.x + step * (index as f32 + 0.5), view.y + 22.0 * zoom);
             let running = dog.is_running();
-            let badge = draw_seat_badge(ctx.ui, center - Vec2::new(18.0 * zoom, 0.0), player(dog.seat), 16.0 * zoom, None);
+            let badge = draw_seat_badge(ctx.ui, center - Vec2::new(18.0 * zoom, 0.0), shown, 16.0 * zoom, None);
             let beside = Rect::new(badge.x + badge.width + 6.0 * zoom, badge.y, 44.0 * zoom, badge.height);
             let ink = if running { CREAM } else { FADED };
             ctx.ui.label_in_bounds_styled(&dog.length.to_string(), beside, TextAlign::Left, ink, 16.0 * zoom, 0.0);
@@ -146,9 +173,9 @@ impl SnakeGame {
         }
     }
 
-    fn draw_party_result(&self, ctx: &mut GameContext, winners: &[usize]) {
+    fn draw_party_result(&self, ctx: &mut GameContext, winners: &[usize], result: &PartyResult) {
         let title = match winners {
-            [seat] => format!("PLAYER {} WINS", seat + 1),
+            &[seat] => format!("{} WINS", result.label(player(seat))),
             _ => "DRAW".to_string(),
         };
         let again = match ctx.touch.label(GameAction::Action1) {

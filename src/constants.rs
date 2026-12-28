@@ -102,10 +102,9 @@ pub(crate) const GULP_SECONDS_PER_PIECE: f32 = 0.15;
 pub(crate) const GULP_CLIP_SECONDS: f32 = 0.27;
 
 // --- draw depths -------------------------------------------------------------------
-// One depth per sheet: the renderer draws each sheet's sprites as one batch, ordered by
-// its lowest depth, and transparent texels write depth — so a sheet with entities both
-// under and over another sheet's would punch holes in it. Nested from the floor up; every
-// one stays under the particles the engine draws at 0.5. The snacks draw over the dogs:
+// Nested from the floor up; every one stays under the particles the engine draws at 0.5. Dogs in
+// one costume share its sheet at their own depths: the renderer draws what overlaps strictly back
+// to front. The snacks draw over the dogs:
 // a collect plays on the cell the head has just entered, and under the head it would be
 // hidden, while an idle snack stands on a free cell and is never under a dog.
 

@@ -126,7 +126,7 @@ fn a_result_names_the_winner_and_the_next_match_takes_whoever_is_here() {
     rules(&mut harness).winners = Some(vec![2]);
     harness.step(FRAME, &[guests(&[1, 2, 6])]);
     harness.steps(70, FRAME);
-    assert!(harness.draws_text("PLAYER 3 WINS"));
+    assert!(harness.draws_text("P3 WINS"));
     harness.tap_remote(PlayerId(1), REMOTE_ACTION_1);
     assert!(rules(&mut harness).winners.is_some(), "a guest does not restart it");
     harness.tap(KeyCode::Enter);
@@ -140,6 +140,24 @@ fn a_result_names_the_winner_and_the_next_match_takes_whoever_is_here() {
     harness.steps((PARTY_SEAT_GRACE_SECONDS / FRAME) as usize + 2, FRAME);
     harness.tap(KeyCode::Enter);
     assert!(matches!(harness.game().state, GameState::ModeSelect { .. }), "alone again, the host is back in the lobby");
+}
+
+#[test]
+fn whoever_takes_the_winners_seat_does_not_take_the_winners_dog() {
+    let mut harness = in_a_match(&[1, 2]);
+    let seat = |harness: &mut GameHarness<SnakeGame>, who| {
+        harness.context(|_, ctx| ctx.identities.set_guest(PlayerId(2), who));
+        harness.step(FRAME, &[]);
+    };
+    seat(&mut harness, identity("em", "lemon", r#"{"base":"smoked","body":"chili"}"#));
+    rules(&mut harness).winners = Some(vec![2]);
+    harness.step(FRAME, &[]);
+    let winner = worn(&harness, 2);
+    assert_eq!(winner.len(), 2);
+    seat(&mut harness, identity("jo", "sky", r#"{"base":"grill"}"#));
+    harness.steps(2, FRAME);
+    assert_eq!(worn(&harness, 2), winner);
+    assert!(harness.draws_text("EM") && !harness.draws_text("JO"));
 }
 
 #[test]
@@ -159,37 +177,101 @@ fn leaving_the_party_leaves_nothing_of_it_behind_and_saves_nothing() {
 
 #[test]
 fn an_arriving_phone_is_told_its_dog_its_wait_or_the_result() {
-    let mut party = Party::new(&[0, 1], ChaosMode::Normal, 0);
-    let role = |party: &Party, seat: u8| format!("{:?}", super::arrival_cue(PlayerId(seat), party, false));
-    assert!(role(&party, 1).contains("Bratdog"));
-    assert!(role(&party, 4).contains("next match"));
-    party.winners = Some(vec![1]);
-    assert!(role(&party, 1).contains("You win!"));
-    assert!(role(&party, 4).contains("Player 2 wins"));
+    let mut harness = in_a_match(&[1]);
+    let role = |harness: &GameHarness<SnakeGame>, seat: u8| {
+        let playing = harness.game().party.playing.as_ref().expect("a match is on");
+        format!("{:?}", super::arrival_cue(&SeatIdentities::default(), PlayerId(seat), playing, false))
+    };
+    assert!(role(&harness, 1).contains("Bratdog"));
+    assert!(role(&harness, 4).contains("next match"));
+    rules(&mut harness).winners = Some(vec![1]);
+    harness.step(FRAME, &[]);
+    assert!(role(&harness, 1).contains("You win!"));
+    assert!(role(&harness, 4).contains("P2 wins"));
 }
 
-/// The outfits are for the one- and two-player modes: the pause menu has no row for them here, so
-/// its second row is Settings.
+fn identity(code: &str, color: &str, look: &str) -> engine_core::players::PlayerIdentity {
+    engine_core::players::PlayerIdentity::from_text(code, color, look)
+}
+
+/// The textures a dog's body and its worn maps show, those with nothing on them left out.
+fn worn(harness: &GameHarness<SnakeGame>, index: usize) -> Vec<u32> {
+    let cast = &harness.game().party.playing.as_ref().expect("a match is on").cast;
+    let map = |entity| harness.world().get::<Tilemap>(entity).expect("drawn");
+    std::iter::once(cast.dogs[index])
+        .chain(cast.worn[index])
+        .map(map)
+        .filter(|map| map.tiles.iter().any(|&tile| tile > 0))
+        .map(|map| map.tileset)
+        .collect()
+}
+
 #[test]
-fn a_pause_offers_no_outfits_and_everyone_keeps_the_plain_art() {
+fn guests_run_in_their_own_outfits_on_their_own_colors_and_the_rest_in_plain_coats() {
+    let mut harness = lobby(&[1, 2, 3]);
+    harness.context(|_, ctx| {
+        assert!(ctx.identities.set_guest(PlayerId(2), identity("em", "lemon", r#"{"base":"smoked","body":"chili","head":"pig"}"#)));
+    });
+    harness.step(FRAME, &[]);
+    assert!(harness.draws_text("EM") && harness.draws_text("P2"), "the lobby says who is here");
+    harness.tap(KeyCode::Enter);
+    harness.step(FRAME, &[]);
+    let plain = harness.game().sheets.plain_dogs.each_ref().map(|dog| dog.coat.texture.id);
+    assert_eq!(worn(&harness, 1), [plain[1]]);
+    assert_eq!(worn(&harness, 3), [plain[1]]);
+    let dressed = worn(&harness, 2);
+    assert_eq!(dressed.len(), 3, "a coat, a chili bun and pig ears");
+    assert_eq!(dressed[0], plain[1]);
+    assert!(harness.draws_text("EM"));
+    let lemon = harness.game().sheets.player_color(PlayerColor::Lemon);
+    let ground = |harness: &GameHarness<SnakeGame>, index: usize| {
+        let cast = &harness.game().party.playing.as_ref().expect("a match is on").cast;
+        harness.world().get::<Tilemap>(cast.grounds[index]).expect("laid").tileset
+    };
+    assert_eq!(ground(&harness, 2), lemon);
+    let grounds: std::collections::HashSet<u32> = (0..4).map(|index| ground(&harness, index)).collect();
+    assert_eq!(grounds.len(), 4, "no two dogs hold ground of one color");
+
+    // Changed on the phone while the match runs.
+    harness.context(|_, ctx| {
+        ctx.identities.set_guest(PlayerId(2), identity("em", "lemon", r#"{"base":"grill"}"#));
+    });
+    harness.step(FRAME, &[]);
+    assert_eq!(worn(&harness, 2), [plain[0]]);
+}
+
+#[test]
+fn a_dog_that_is_out_and_a_winner_who_left_keep_their_names() {
+    let mut harness = lobby(&[1, 2]);
+    harness.context(|_, ctx| {
+        ctx.identities.set_guest(PlayerId(1), identity("abe", "sky", ""));
+        ctx.identities.set_guest(PlayerId(2), identity("zoe", "pink", ""));
+    });
+    harness.tap(KeyCode::Enter);
+    rules(&mut harness).dogs[1].cells.clear();
+    rules(&mut harness).winners = Some(vec![2]);
+    harness.step(FRAME, &[]);
+    harness.step(FRAME, &[guests(&[])]);
+    harness.steps((PARTY_SEAT_GRACE_SECONDS / FRAME) as usize + 5, FRAME);
+    assert!(harness.draws_text("ZOE WINS"));
+    assert!(harness.draws_text("ABE"), "struck out along the top");
+}
+
+/// A party's players wear what they chose, so its pause menu has a row for them too.
+#[test]
+fn a_pause_offers_the_profile() {
     let mut harness = in_a_match(&[1, 2]);
-    let dogs = harness.game().party.playing.as_ref().expect("a match is on").cast.dogs.clone();
-    let plain = harness.game().sheets.plain_dogs.each_ref().map(|sheet| sheet.texture.id);
-    assert_ne!(plain[0], plain[1]);
-    let worn: Vec<u32> = dogs.iter().map(|dog| harness.world().get::<Tilemap>(*dog).expect("a dog is drawn").tileset).collect();
-    assert_eq!(worn, [plain[0], plain[1], plain[0]]);
     harness.tap(KeyCode::Escape);
     harness.tap(KeyCode::ArrowDown);
     harness.tap(KeyCode::Enter);
-    assert!(harness.game().pause.settings_open());
-    assert!(!harness.game().wardrobe.as_ref().expect("the outfits load").is_open());
+    assert!(harness.game().wardrobe.as_ref().expect("the outfits load").is_open());
 }
 
 /// Whether dog `index` shows a bite going down it.
 fn gulping(harness: &GameHarness<SnakeGame>, index: usize) -> bool {
     let game = harness.game();
     let map = game.party.playing.as_ref().expect("a match is on").cast.dogs[index];
-    let clips = &game.sheets.plain_dogs[index % 2].clips;
+    let clips = &game.sheets.plain_dogs[index % 2].coat.clips;
     harness.world().get::<Tilemap>(map).expect("drawn").tiles.iter().any(|&tile| {
         clips.iter().any(|(name, clip)| name.starts_with("gulp_") && clip.frame_indices.iter().any(|&frame| frame + 1 == tile))
     })

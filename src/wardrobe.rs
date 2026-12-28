@@ -5,7 +5,7 @@ use crate::{
     board::Board,
     constants::{CELL_PX, FRANK, FRANK_PLAYER_TWO},
     gameplay::{hurt_clip, piece_on, Piece},
-    types::{GameMode, SnakeGame},
+    types::{GameMode, GameState, SnakeGame},
 };
 use engine_core::{
     players::{GearSlot, Outfit, Roster, Seat},
@@ -246,7 +246,10 @@ fn draw_dog(
 
 impl SnakeGame {
     pub(crate) fn human_seats(&self) -> [bool; 2] {
-        [true, self.mode == GameMode::TwoPlayerVersus]
+        match self.mode {
+            GameMode::Party => self.party.seats.local_humans(),
+            _ => [true, self.mode == GameMode::TwoPlayerVersus],
+        }
     }
 
     pub(crate) fn open_players(&mut self, ctx: &mut GameContext, entry: Entry) {
@@ -255,11 +258,10 @@ impl SnakeGame {
         }
     }
 
-    /// Start the chosen mode, first asking whoever has no code or color yet. A party asks nobody.
+    /// Start the chosen mode, first asking whoever is at this machine and has no code or color yet.
     pub(crate) fn start_when_players_are_ready(&mut self, ctx: &mut GameContext) {
         let humans = self.human_seats();
-        let is_party = self.mode == GameMode::Party;
-        if is_party || self.wardrobe.as_mut().is_none_or(|players| players.ready_to_play(ctx, humans)) {
+        if self.wardrobe.as_mut().is_none_or(|players| players.ready_to_play(ctx, humans)) {
             self.start_game(ctx);
         }
     }
@@ -292,9 +294,14 @@ impl SnakeGame {
                 }
                 crate::body::dress(ctx.world, snake.map, &snake.worn_maps, look);
             }
+            self.show_party(ctx);
         }
         if update.begin {
             self.start_game(ctx);
+        }
+        // The match waits while someone changes, but the room does not: whoever leaves now has left.
+        if update.consumed && self.state == GameState::Party {
+            self.party.seats.update(ctx.input, ctx.players, false);
         }
         update.consumed
     }
