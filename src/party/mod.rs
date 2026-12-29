@@ -50,6 +50,10 @@ impl Default for PartyMode {
 }
 
 impl PartyMode {
+    pub(crate) fn is_running(&self) -> bool {
+        self.playing.as_ref().is_some_and(|playing| playing.result.is_none())
+    }
+
     /// Drop the match after the editor's Stop, and let the local partner go. The restore has
     /// already taken the match's entities, so there is nothing to despawn.
     pub(crate) fn forget_match(&mut self) {

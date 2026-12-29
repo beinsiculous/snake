@@ -440,3 +440,15 @@ fn guest_corner_arriving_in_one_frame_keeps_the_order_of_the_swipe() {
     harness.steps(12, FRAME);
     assert_eq!(rules(&mut harness).dogs[1].direction, Direction::Up);
 }
+
+#[test]
+fn the_host_can_flick_on_the_party_board() {
+    let mut run = in_a_match(&[1]);
+    run.use_phone(engine_core::test_support::PhoneScreen::Portrait);
+    run.steps(2, FRAME);
+    let board = run.on_phone(glam::vec2(400., 250.));
+    run.finger(1, TouchPhase::Started, board);
+    run.finger(1, TouchPhase::Ended, board - glam::vec2(0., 50.));
+    run.steps(12, FRAME);
+    assert_eq!(rules(&mut run).dogs[0].direction, Direction::Up);
+}

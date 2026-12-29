@@ -72,6 +72,8 @@ pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     }
 }
 
+pub(crate) const STEERING: &str = "bratdog_steering";
+
 /// What the shared Settings menu shows for Bratdog, from the title and from the pause menu.
 pub(crate) fn settings_descriptor() -> SettingsDescriptor {
     SettingsDescriptor::new().with_player_count(2).with_actions([
@@ -80,7 +82,16 @@ pub(crate) fn settings_descriptor() -> SettingsDescriptor {
         ActionLabel::new(GameAction::MoveLeft, "settings.action.move_left", "Trot Left"),
         ActionLabel::new(GameAction::MoveRight, "settings.action.move_right", "Trot Right"),
         ActionLabel::new(GameAction::Action1, "settings.action.play_again", "Play Again"),
-    ])
+    ]).with_custom_setting(CustomSettingSpec::cycle(
+        STEERING,
+        "settings.steering",
+        "Touch Steering",
+        vec![
+            CustomSettingOption::new("swipes", "settings.steering.swipes", "Swipe"),
+            CustomSettingOption::new("dpads", "settings.steering.dpads", "D-pad"),
+        ],
+        "swipes",
+    ))
 }
 
 impl SnakeGame {

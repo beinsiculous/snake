@@ -74,6 +74,8 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_asset_base_path(asset_base)
         .with_touch_controls(
             TouchControls::new(TouchLayout::DpadAction)
+                .with_style(TouchStyle::Swipes)
+                .with_style_setting(menu::STEERING)
                 .with_button(GameAction::Action1, "Start"),
         )
 }
@@ -97,6 +99,12 @@ fn android_main(app: engine_core::native::android::AndroidApp) {
 }
 
 impl Game for SnakeGame {
+    fn board_swipes(&self) -> bool {
+        (self.state == GameState::Playing || (self.state == GameState::Party && self.party.is_running()))
+            && !self.pause.is_active()
+            && !self.wardrobe.as_ref().is_some_and(|wardrobe| wardrobe.is_open())
+    }
+
     fn register_achievements(&self, achievements: &mut AchievementManager, _strings: &Strings) {
         achievements::register_all(achievements);
     }

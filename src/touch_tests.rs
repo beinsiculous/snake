@@ -105,7 +105,14 @@ fn portrait_phone_score_and_length_stay_at_least_twelve_css_px_in_the_top_bar() 
 fn a_fast_corner_keeps_the_order_of_two_touch_directions_in_one_frame() {
     let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
     run.use_phone(PhoneScreen::Portrait);
+    run.context(|_, ctx| ctx.settings.set_custom_value(crate::menu::STEERING, GameSettingValue::Text("dpads".into())));
+    run.steps(3, FRAME);
+    assert_eq!(run.touch_style(), Some(TouchStyle::Dpads));
+    let board = run.on_phone(glam::vec2(400., 250.));
+    run.finger(2, TouchPhase::Started, board);
+    run.finger(2, TouchPhase::Ended, board - glam::vec2(0., 60.));
     run.step(FRAME, &[]);
+    assert!(run.game().snakes[0].input_queue.is_empty());
     run.game_mut().snakes[0].direction = Direction::Down;
     let right = run.control_for(GameAction::MoveRight);
     let up = run.control_for(GameAction::MoveUp);
@@ -169,4 +176,71 @@ fn a_stick_reversing_into_a_diagonal_keeps_vertical_priority_in_either_order() {
         run.step(FRAME, &[first, GamepadButtonPressed(0, GamepadButton::A), second]);
         assert_eq!(run.game().snakes[0].input_queue, [Direction::Up, Direction::Right]);
     }
+}
+
+#[test]
+fn a_board_swipe_can_corner_while_another_thumb_rests() {
+    for mode in [GameMode::SinglePlayer, GameMode::TwoPlayerVersus] {
+        for chaos in ChaosMode::ALL {
+            let mut run = crate::test_support::harness(mode, chaos);
+            run.use_phone(PhoneScreen::Portrait);
+            run.steps(2, FRAME);
+            assert_eq!(run.touch_style(), Some(TouchStyle::Swipes));
+            let board = run.on_phone(glam::vec2(400., 250.));
+            let up = board - glam::vec2(0., 50.);
+            run.game_mut().snakes[0].direction = Direction::Right;
+            run.finger(1, TouchPhase::Started, board + glam::vec2(50., 0.));
+            run.finger(2, TouchPhase::Started, board);
+            run.finger(2, TouchPhase::Moved, up);
+            run.finger(1, TouchPhase::Moved, board);
+            run.finger(2, TouchPhase::Ended, up - glam::vec2(50., 0.));
+            run.step(FRAME, &[]);
+            assert_eq!(run.game().snakes[0].input_queue, [Direction::Up, Direction::Left]);
+            assert_eq!(run.input().touches().controls().action_mask(), 0);
+        }
+    }
+}
+
+#[test]
+fn a_cancel_never_flicks_and_releases_a_held_swipe() {
+    let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    run.use_phone(PhoneScreen::Landscape);
+    run.steps(2, FRAME);
+    let board = run.on_phone(glam::vec2(400., 250.));
+    let up = board - glam::vec2(0., 50.);
+    run.finger(1, TouchPhase::Started, board);
+    run.finger(1, TouchPhase::Cancelled, up);
+    run.step(FRAME, &[]);
+    assert!(run.game().snakes[0].input_queue.is_empty());
+    run.finger(2, TouchPhase::Started, board);
+    run.finger(2, TouchPhase::Moved, up);
+    run.step(FRAME, &[]);
+    assert_eq!(run.input().touches().controls().action_mask(), REMOTE_ACTION_MOVE_UP);
+    run.finger(2, TouchPhase::Cancelled, board);
+    run.step(FRAME, &[]);
+    assert_eq!(run.input().touches().controls().action_mask(), 0);
+}
+
+#[test]
+fn pausing_retires_the_swipe_before_the_same_finger_can_turn_again() {
+    let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    run.use_phone(PhoneScreen::Portrait);
+    run.steps(2, FRAME);
+    let board = run.on_phone(glam::vec2(400., 250.));
+    let up = board - glam::vec2(0., 50.);
+    run.finger(2, TouchPhase::Started, board);
+    run.finger(2, TouchPhase::Moved, up);
+    run.step(FRAME, &[]);
+    assert_eq!(run.input().touches().controls().action_mask(), REMOTE_ACTION_MOVE_UP);
+    run.tap_control(GameAction::Menu);
+    assert!(run.game().pause.is_active());
+    assert_eq!(run.input().touches().controls().action_mask(), 0);
+    run.tap_control(GameAction::Menu);
+    assert!(!run.game().pause.is_active());
+    run.finger(2, TouchPhase::Moved, up - glam::vec2(50., 0.));
+    run.step(FRAME, &[]);
+    assert_eq!(run.input().touches().controls().action_mask(), 0);
+    run.finger(2, TouchPhase::Ended, up - glam::vec2(50., 0.));
+    run.step(FRAME, &[]);
+    assert!(!run.game().snakes[0].input_queue.contains(&Direction::Left));
 }
